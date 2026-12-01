@@ -9,7 +9,7 @@ Ambit is a MERN platform for discovering jobs, internships, and technical events
 - **Organization discovery.** Browse organizations, follow a team, and explore its open opportunities.
 - **Application tracking.** Bookmark listings, submit a job application or event registration with an optional note, check its status, or withdraw it.
 - **Organizer studio.** Publish, edit, and remove listings. Review submissions and mark candidates as shortlisted, accepted, or declined.
-- **Account access.** Candidate and organization accounts use password hashing and signed session cookies. The recommendation engine runs within the application without an external AI service.
+- **Account access.** Candidate and organization accounts use password hashing and signed session cookies. Password recovery uses one-time, expiring links sent by Resend. The recommendation engine runs within the application without an external AI service.
 
 ## Organizer Studio
 
@@ -68,6 +68,9 @@ Copy [.env.example](.env.example) to `.env` in the repository root. Keep the pop
 | `MONGODB_DB` | Database name. Defaults to `ambit`. |
 | `PORT` | Web server port. Defaults to `5050` locally. |
 | `COOKIE_SECURE` | Use `0` for local HTTP and `1` when serving over HTTPS. |
+| `APP_BASE_URL` | Public Ambit URL used in password-reset links. |
+| `RESEND_API_KEY` | Resend API key used to deliver password-reset emails. |
+| `EMAIL_FROM` | Sender address on a domain verified with Resend. |
 
 Generate a signing secret and paste the result into your local configuration:
 

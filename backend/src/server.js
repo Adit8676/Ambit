@@ -1,13 +1,20 @@
 import express from "express";
 import session from "cookie-session";
 import { MongoClient } from "mongodb";
-import { randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
+import {
+  createHash,
+  randomBytes,
+  randomInt,
+  scrypt,
+  timingSafeEqual,
+} from "node:crypto";
 import { promisify } from "node:util";
 import path from "node:path";
 import { readFile } from "node:fs/promises";
 import { rank } from "./rank.js";
 
 const { MONGODB_URI, SECRET_KEY, PORT = 5050 } = process.env;
+const { RESEND_API_KEY, EMAIL_FROM, APP_BASE_URL } = process.env;
 if (!MONGODB_URI || !SECRET_KEY)
   throw Error("Set MONGODB_URI and SECRET_KEY before starting Ambit.");
 const client = new MongoClient(MONGODB_URI);
@@ -90,7 +97,14 @@ app.use("/api", async (req, res, next) => {
     : null;
   if (
     !req.user &&
-    !["/signup", "/login", "/logout", "/state"].includes(req.path)
+    ![
+      "/signup",
+      "/login",
+      "/logout",
+      "/state",
+      "/forgot-password",
+      "/reset-password",
+    ].includes(req.path)
   )
     fail(401, "Sign in to continue.");
   next();
@@ -148,6 +162,106 @@ app.post("/api/login", async (req, res) => {
   )
     fail(401, "Check your email and password.");
   req.session = { uid: user._id };
+  ok(res);
+});
+app.post("/api/forgot-password", async (req, res) => {
+  const email = str(req.body.email, 254).toLowerCase();
+  if (!/^\S+@[^\s@]+\.[^\s@]+$/.test(email))
+    fail(400, "Enter a valid email address.");
+  if (!RESEND_API_KEY || !EMAIL_FROM || !APP_BASE_URL)
+    return res.status(503).json({
+      error: "Password recovery is unavailable until email delivery is configured.",
+    });
+
+  const user = await users.findOne({ email });
+  if (!user) return ok(res);
+  const now = new Date();
+  if (
+    user.password_reset_requested_at &&
+    now - user.password_reset_requested_at < 60_000
+  )
+    return ok(res);
+
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const expiresAt = new Date(now.getTime() + 30 * 60_000);
+  await users.updateOne(
+    { _id: user._id },
+    {
+      $set: {
+        password_reset_token_hash: tokenHash,
+        password_reset_expires_at: expiresAt,
+        password_reset_requested_at: now,
+      },
+    },
+  );
+
+  try {
+    const resetUrl = new URL(APP_BASE_URL);
+    resetUrl.searchParams.set("resetToken", token);
+    resetUrl.hash = "reset-password";
+    const delivery = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: EMAIL_FROM,
+        to: [email],
+        subject: "Reset your Ambit password",
+        text: `Use this link to set a new Ambit password. It expires in 30 minutes. If you didn't request a reset, you can ignore this email.\n\n${resetUrl}`,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!delivery.ok) throw Error(`Email service returned ${delivery.status}.`);
+  } catch (error) {
+    console.error("Password reset email delivery failed:", error.message);
+    await users.updateOne(
+      { _id: user._id, password_reset_token_hash: tokenHash },
+      {
+        $unset: {
+          password_reset_token_hash: "",
+          password_reset_expires_at: "",
+          password_reset_requested_at: "",
+        },
+      },
+    );
+  }
+  ok(res);
+});
+app.post("/api/reset-password", async (req, res) => {
+  const token = str(req.body.token, 128);
+  const password = req.body.password;
+  if (!token || typeof password !== "string" || password.length < 8 || password.length > 256)
+    fail(400, "Use a reset link and a password between 8 and 256 characters.");
+
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const user = await users.findOne({
+    password_reset_token_hash: tokenHash,
+    password_reset_expires_at: { $gt: new Date() },
+  });
+  if (!user) fail(400, "This reset link is invalid or expired. Request a new one.");
+
+  const salt = randomBytes(16).toString("hex");
+  const hash = (await derive(password, salt, 64)).toString("hex");
+  const updated = await users.updateOne(
+    {
+      _id: user._id,
+      password_reset_token_hash: tokenHash,
+      password_reset_expires_at: { $gt: new Date() },
+    },
+    {
+      $set: { password: salt + ":" + hash },
+      $unset: {
+        password_reset_token_hash: "",
+        password_reset_expires_at: "",
+        password_reset_requested_at: "",
+      },
+    },
+  );
+  if (!updated.modifiedCount)
+    fail(400, "This reset link is invalid or expired. Request a new one.");
   ok(res);
 });
 app.post("/api/logout", (req, res) => {

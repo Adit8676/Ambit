@@ -61,20 +61,39 @@
   let authReturnHash = '#top';
   let authNext = ()=>window.needsPreferences() ? profile() : dialog.close();
   let authRole = 'candidate';
-  function renderAuth(reg){
+  let authFeedback = '';
+  function renderAuth(reg, mode='account'){
     const isOrg = authRole === 'organization';
-    const title = reg ? (isOrg?'Create your organization account':'Create your account') : 'Welcome back.';
-    const subtitle = reg ? 'Set up your Ambit profile and start finding your next step.' : 'Sign in to pick up where your search left off.';
-    const fields = (reg ? field('I’m here as','role',isOrg?'Organization':'Candidate',{choices:['Candidate','Organization']})+
+    const resetToken = new URLSearchParams(location.search).get('resetToken') || '';
+    const title = mode==='forgot'?'Reset your password':mode==='sent'?'Check your inbox':mode==='reset'?'Choose a new password':reg?(isOrg?'Create your organization account':'Create your account'):'Welcome back.';
+    const subtitle = mode==='forgot'?'Enter the email address for your Ambit account.':mode==='sent'?'If an account uses that email, we’ll send a link to reset its password.':mode==='reset'?'Choose a new password for your Ambit account.':reg?'Set up your Ambit profile and start finding your next step.':'Sign in to pick up where your search left off.';
+    const invalidReset = mode==='reset'&&!resetToken;
+    let fields = '';
+    if(mode==='account') fields = (reg ? field('I’m here as','role',isOrg?'Organization':'Candidate',{choices:['Candidate','Organization']})+
       field(isOrg?'Your name or organization':'Your name','name','',{required:true,complete:'name'}) : '')+
       field('Email address','email','',{type:'email',required:true,complete:'email'})+
-      field('Password','password','',{type:'password',min:reg?8:0,required:true,complete:reg?'new-password':'current-password'});
+      field('Password','password','',{type:'password',min:reg?8:0,required:true,complete:reg?'new-password':'current-password'})+
+      (!reg?'<a class="auth-forgot" href="#forgot-password" data-auth-switch="forgot-password">Forgot password?</a>':'');
+    else if(mode==='forgot') fields=field('Email address','email','',{type:'email',required:true,complete:'email'});
+    else if(mode==='reset'&&!invalidReset) fields=field('New password','password','',{type:'password',min:8,required:true,complete:'new-password'})+
+      field('Confirm new password','confirmPassword','',{type:'password',min:8,required:true,complete:'new-password'});
     formHandler = async data=>{
-      if(data.role)data.role=data.role.toLowerCase();
-      await mutate(reg?'signup':'login',data);
-      authPage.hidden=true; document.body.classList.remove('auth-open');
-      if(location.hash==='#signup'||location.hash==='#login') location.hash='#discover';
-      authNext();
+      if(mode==='forgot'){
+        await mutate('forgot-password',{email:data.email});
+        renderAuth(false,'sent');
+      }else if(mode==='reset'){
+        if(data.password!==data.confirmPassword)throw Error('The passwords do not match.');
+        await mutate('reset-password',{token:resetToken,password:data.password});
+        authFeedback='Your password has been updated. Sign in with your new password.';
+        history.replaceState(null,'',location.pathname+'#login');
+        renderAuth(false,'account');
+      }else{
+        if(data.role)data.role=data.role.toLowerCase();
+        await mutate(reg?'signup':'login',data);
+        authPage.hidden=true; document.body.classList.remove('auth-open'); authFeedback='';
+        if(['#signup','#login'].includes(location.hash))location.hash='#discover';
+        authNext();
+      }
     };
     const benefits = isOrg ?
       [['work','Publish opportunities','Share jobs, internships, events and workshops.'],['people','Meet the right people','Help candidates discover what you are building.'],['inbox','Manage responses','Review applications and registrations in your studio.']] :
@@ -85,17 +104,22 @@
       events:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M8 3.5v4M16 3.5v4M4 10h16M8 14h3M8 17h6"/></svg>',
       inbox:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 13h4l2 3h4l2-3h4"/></svg>'
     };
+    const topLabel=reg?'Create a profile':['forgot','sent','reset'].includes(mode)?'Password recovery':'';
+    const switchCopy=mode==='account'?(reg?'Already have an account?':'New to Ambit?'):mode==='reset'?'Need another reset link?':'Remember your password?';
+    const switchText=mode==='account'?(reg?'Sign in':'Create an account'):mode==='reset'?'Request a new link':'Back to sign in';
+    const switchRoute=mode==='account'?(reg?'login':'signup'):mode==='reset'?'forgot-password':'login';
+    const switchLink=mode==='sent'||invalidReset?'<p class="auth-switch">'+switchCopy+' <a href="#'+switchRoute+'" data-auth-switch="'+switchRoute+'">'+switchText+'</a></p>':
+      '<p class="auth-switch">'+switchCopy+' <a href="#'+switchRoute+'" data-auth-switch="'+switchRoute+'">'+switchText+'</a></p>';
+    const status=mode==='sent'?'<p class="auth-notice" role="status">Check your inbox, including spam, for the reset link.</p>':invalidReset?'<p class="auth-notice" role="status">This reset link is missing. Request a new one to continue.</p>':authFeedback&&mode==='account'&&!reg?'<p class="auth-notice" role="status">'+escape(authFeedback)+'</p>':'';
     authPage.innerHTML = '<div class="auth-page-grid">'+
       '<aside class="auth-story"><a class="brand" href="#top" data-auth-close aria-label="Ambit home"><img src="/static/ambit.svg" alt="" width="42" height="42">ambit<span>.</span></a>'+
       '<div class="auth-story-copy"><h1>'+(isOrg?'Bring people and opportunities together.':'Make room for your next move.')+'</h1><p>'+(isOrg?'Create a home for your jobs, events and community, all in one place.':'Bring your skills, opportunities and the people you meet along one clear path.')+'</p>'+
       '<div class="auth-benefits">'+benefits.map(([icon,heading,copy])=>'<div><span>'+benefitIcons[icon]+'</span><p><b>'+heading+'</b><small>'+copy+'</small></p></div>').join('')+'</div></div>'+
       '<div class="auth-story-bottom"><span>JOBS</span><i></i><span>EVENTS</span><i></i><span>COMMUNITY</span></div></aside>'+
-      '<main class="auth-panel"><div class="auth-panel-top"><a class="auth-back" href="#top" data-auth-close>← <span>Back to Ambit</span></a><a class="brand auth-mobile-brand" href="#top" data-auth-close aria-label="Ambit home"><img src="/static/ambit.svg" alt="" width="36" height="36">ambit<span>.</span></a><span>'+ (reg?'Create a profile':'Your Ambit account') +'</span></div>'+
-      '<div class="auth-form-wrap"><h2 id="auth-title">'+escape(title)+'</h2><p class="auth-subtitle">'+escape(subtitle)+'</p>'+
-      '<form class="auth-form">'+fields+'<p class="auth-error" role="alert" aria-live="polite"></p><button class="auth-submit" type="submit">'+(reg?'Create account':'Sign in')+' <span aria-hidden="true">↗</span></button></form>'+
-      '<p class="auth-switch">'+(reg?'Already have an account?':'New to Ambit?')+' <a href="#'+(reg?'login':'signup')+'" data-auth-switch="'+(reg?'login':'signup')+'">'+(reg?'Sign in':'Create an account')+'</a></p>'+
-      '<p class="auth-terms">Your profile and preferences can be updated any time.</p></div>'+
-      '<div class="auth-panel-foot"><span>ambit.</span><span>Where ambition meets opportunity.</span></div></main></div>';
+      '<main class="auth-panel"><div class="auth-panel-top"><a class="auth-back" href="#top" data-auth-close>← <span>Back to Ambit</span></a><a class="brand auth-mobile-brand" href="#top" data-auth-close aria-label="Ambit home"><img src="/static/ambit.svg" alt="" width="36" height="36">ambit<span>.</span></a>'+(topLabel?'<span class="auth-route-label">'+topLabel+'</span>':'')+'</div>'+
+      '<div class="auth-form-wrap"><h2 id="auth-title">'+escape(title)+'</h2><p class="auth-subtitle">'+escape(subtitle)+'</p>'+status+
+      ((!invalidReset&&mode!=='sent')?'<form class="auth-form">'+fields+'<p class="auth-error" role="alert" aria-live="polite"></p><button class="auth-submit" type="submit">'+(mode==='forgot'?'Send reset link':mode==='reset'?'Save new password':reg?'Create account':'Sign in')+' <span aria-hidden="true">↗</span></button></form>':'')+
+      switchLink+(mode==='account'?'<p class="auth-terms">'+(isOrg?'Manage your organization and listings from the organizer studio.':'Your profile and preferences can be updated any time.')+'</p>':'')+'</div></main></div>';
     const roleSelect=authPage.querySelector('[name="role"]'); if(roleSelect)roleSelect.value=isOrg?'Organization':'Candidate';
     authPage.hidden=false; document.body.classList.add('auth-open');
     const firstField=authPage.querySelector('input,select'); if(firstField)firstField.focus({preventScroll:true});
@@ -105,15 +129,20 @@
     authNext=next; authRole=role;
     const route=reg?'#signup':'#login';
     if(location.hash!==route)location.hash=route;
-    renderAuth(reg);
+    renderAuth(reg,'account');
+  }
+  function authView(mode){
+    const route=mode==='forgot'?'#forgot-password':mode==='reset'?'#reset-password':'#login';
+    if(location.hash!==route)location.hash=route;
+    renderAuth(false,mode);
   }
   function closeAuth(){
     authPage.hidden=true; document.body.classList.remove('auth-open');
-    if(location.hash==='#signup'||location.hash==='#login')location.hash=authReturnHash||'#top';
+    if(['#signup','#login','#forgot-password','#reset-password'].includes(location.hash))location.hash=authReturnHash||'#top';
   }
   authPage.addEventListener('click',e=>{
     const close=e.target.closest('[data-auth-close]'); if(close){e.preventDefault();closeAuth();return;}
-    const switcher=e.target.closest('[data-auth-switch]'); if(switcher){e.preventDefault();authRole=authPage.querySelector('[name="role"]')?.value.toLowerCase()||authRole;auth(switcher.dataset.authSwitch==='signup',authNext,authRole);}
+    const switcher=e.target.closest('[data-auth-switch]'); if(switcher){e.preventDefault();authRole=authPage.querySelector('[name="role"]')?.value.toLowerCase()||authRole;if(['signup','login'].includes(switcher.dataset.authSwitch))auth(switcher.dataset.authSwitch==='signup',authNext,authRole);else authView(switcher.dataset.authSwitch==='forgot-password'?'forgot':switcher.dataset.authSwitch==='reset-password'?'reset':'account');}
   });
   authPage.addEventListener('submit',e=>{
     if(!e.target.matches('.auth-form'))return;
@@ -124,12 +153,17 @@
     Promise.resolve(formHandler(data)).catch(err=>{error.textContent=err.message||'Could not continue. Please try again.';}).finally(()=>{busy=false;if(submit.isConnected){submit.disabled=false;submit.removeAttribute('aria-busy');}});
   });
   window.addEventListener('hashchange',()=>{
-    if(location.hash==='#signup'||location.hash==='#login'){
+    if(['#signup','#login','#forgot-password','#reset-password'].includes(location.hash)){
       if(!authPage.hidden){const selected=authPage.querySelector('[name="role"]')?.value.toLowerCase();if(selected)authRole=selected;}
-      renderAuth(location.hash==='#signup');
+      const mode=location.hash==='#forgot-password'?'forgot':location.hash==='#reset-password'?'reset':'account';
+      renderAuth(location.hash==='#signup',mode);
     }else if(!authPage.hidden){authPage.hidden=true;document.body.classList.remove('auth-open');}
   });
-  if(location.hash==='#signup'||location.hash==='#login')setTimeout(()=>auth(location.hash==='#signup',undefined),0);
+  if(['#signup','#login','#forgot-password','#reset-password'].includes(location.hash))setTimeout(()=>{
+    if(location.hash==='#forgot-password')authView('forgot');
+    else if(location.hash==='#reset-password')authView('reset');
+    else auth(location.hash==='#signup',undefined);
+  },0);
   const skillPool=['JavaScript','TypeScript','React','Node.js','Python','SQL','PostgreSQL','Git','APIs','AWS','Docker','Terraform','DevOps','Cloud','Backend','Frontend','Machine Learning','PyTorch','Statistics','Data Visualization','Analytics','Figma','Product Design','UX','User Research','Accessibility','Design Systems','Illustration','Typography','Marketing','Copywriting','SEO'];
   const interestPool=['Web Development','Backend','Cloud','DevOps','Machine Learning','AI','Data Science','Analytics','Product Design','UX','Accessibility','Marketing','Hackathon','Workshop','Networking','Seminar','Conference'];
   function picker(label,name,options,selected=[]){
