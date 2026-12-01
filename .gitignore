@@ -2,3 +2,6 @@ __pycache__/
 instance/
 .venv/
 .env
+
+/DESIGN.md
+/PRODUCT.md

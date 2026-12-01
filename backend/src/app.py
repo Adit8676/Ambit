@@ -1,4 +1,4 @@
-"""Relay's JSON API and same-origin frontend. Run: python app.py"""
+"""Relay's JSON API and same-origin frontend. Run: python backend/src/app.py"""
 from datetime import date, timedelta
 from functools import wraps
 import json
@@ -14,10 +14,10 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from recommender import recommend
 from seed import LISTINGS
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 DATA = Path(os.getenv("RELAY_DATA_DIR") or ROOT / "instance")
 DATA.mkdir(parents=True, exist_ok=True)
-app = Flask(__name__, static_folder="static", static_url_path="/static")
+app = Flask(__name__, static_folder=str(ROOT / "frontend" / "public"), static_url_path="/static")
 secret = os.getenv("SECRET_KEY")
 if not secret:
     keyfile = DATA / "session.key"
@@ -311,4 +311,3 @@ with app.app_context():
 
 if __name__=="__main__":
     app.run(host=os.getenv("HOST","127.0.0.1"),port=int(os.getenv("PORT","5050")))
-

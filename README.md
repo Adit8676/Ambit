@@ -2,14 +2,20 @@
 
 A self-hosted job and event discovery platform. Candidates can personalize their feed, save opportunities, follow organizations, apply to jobs and register for events. Organization accounts can publish opportunities and review submissions. The sample catalog is fictional.
 
+## Project structure
+
+- `backend/src/` contains the Flask API, recommendation engine, and seed catalog.
+- `frontend/public/` contains the website and its assets. Flask serves it alongside the API.
+- The root Dockerfile builds and serves both parts.
+
 ## Run locally
 
 Requires Python 3.10 or later. From this directory:
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python -m pip install -r requirements.txt
-.\.venv\Scripts\python app.py
+.\.venv\Scripts\python -m pip install -r backend/requirements.txt
+.\.venv\Scripts\python backend/src/app.py
 ```
 
 Open http://127.0.0.1:5050. On macOS or Linux use `.venv/bin/python` for the last two commands. Create a candidate account and add skills to see ranked results. In a second browser profile, create an organization account, publish a listing and review applications. Initial catalog organizations have no login.
@@ -24,7 +30,7 @@ docker run -d --name relay --restart unless-stopped -p 127.0.0.1:8080:8080 -v re
 
 Put an HTTPS reverse proxy in front of port 8080 and point your domain at it. On a container hosting service, bind the durable volume at /data and use the host's assigned PORT. Set COOKIE_SECURE=1 when serving through HTTPS. For a local HTTP trial, omit COOKIE_SECURE.
 
-For a Python host, install requirements and use `waitress-serve --listen=0.0.0.0:8080 app:app` as the start command (replace 8080 with the assigned port). Set RELAY_DATA_DIR to your mounted data directory. Deploy a single app instance against this SQLite volume. Back up the database using SQLite's backup command or while the app is stopped.
+For a Python host, install from `backend/requirements.txt`, set the working directory to `backend/src`, and use `waitress-serve --listen=0.0.0.0:8080 app:app` as the start command (replace 8080 with the assigned port). Set RELAY_DATA_DIR to your mounted data directory. Deploy a single app instance against this SQLite volume. Back up the database using SQLite's backup command or while the app is stopped.
 
 ## Storage and recommendations
 
@@ -34,4 +40,3 @@ Visitors see a public landing page. Candidates choose skills and interests befor
 
 
 The demo uses two illustrative portraits from Random User (https://randomuser.me/) and one supplied portrait. The fictional names and quotes do not identify the people pictured.
-
