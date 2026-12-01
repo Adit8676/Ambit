@@ -28,6 +28,8 @@
 .ambit-quotes blockquote{font:24px/1.4 Georgia,serif;margin:0 0 22px}
 .ambit-quotes figcaption{font-size:14px;color:#465a4e}
 .organizer-call{background:#f4ecdc}
+.organizer-call .ambit-actions{justify-content:flex-end;padding-right:clamp(8px,2.5vw,36px)}
+.organizer-call .ambit-actions button{max-width:100%}
 .landing-faq{max-width:760px}
 .landing-faq h2{margin-bottom:24px}
 .landing-faq details{border-bottom:1px solid #cbd7cb;padding:14px 0}

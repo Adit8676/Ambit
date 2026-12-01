@@ -16,12 +16,11 @@ function scheduleStory() {
   clearInterval(timer);
   if (playing && !stories.matches(':hover, :focus-within')) timer = setInterval(() => {
     if (!stories.closest('[hidden]') && !document.hidden) showStory(currentStory + 1);
-  }, 5000);
+  }, 3000);
 }
 stories.addEventListener('click', event => {
   const control = event.target.closest('button');
   if (!control) return;
-  playing = false;
   if (control.dataset.storyStep) showStory(currentStory + Number(control.dataset.storyStep));
   else if (control.dataset.storyIndex !== undefined) showStory(Number(control.dataset.storyIndex));
   scheduleStory();
