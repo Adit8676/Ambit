@@ -101,8 +101,8 @@
     const benefitIcons={
       work:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16v11H4zM9 8.5V5h6v3.5M4 12h16M10 12v2h4v-2"/></svg>',
       people:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 5.5a3 3 0 0 1 0 5.8M17 14a5 5 0 0 1 3.5 4.8"/></svg>',
-      events:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M8 3.5v4M16 3.5v4M4 10h16M8 14h3M8 17h6"/></svg>',
-      inbox:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 13h4l2 3h4l2-3h4"/></svg>'
+      events:'<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3.5" y="5" width="25" height="23" rx="3"/><path d="M3.5 11h25M9 3v5M23 3v5M11 16l-3 3 3 3M21 16l3 3-3 3M18 15l-4 9"/></svg>',
+      inbox:'<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3.5" width="20" height="25" rx="2.5"/><path d="M10 10h10M10 15h10M10 20h5M21 23l3 3 5-6"/></svg>'
     };
     const topLabel=reg?'Create a profile':['forgot','sent','reset'].includes(mode)?'Password recovery':'';
     const switchCopy=mode==='account'?(reg?'Already have an account?':'New to Ambit?'):mode==='reset'?'Need another reset link?':'Remember your password?';
