@@ -1,30 +1,99 @@
-# Ambit
+# Ambit — Where ambition meets opportunity
 
-Where ambition meets opportunity. Candidates discover jobs, internships and events. Organizations publish listings, manage registrations and review job applications.
+Ambit is a MERN platform for discovering jobs, internships, and technical events. Candidates get a feed ranked by their skills and interests. Organizations publish opportunities and review applications and registrations in the same workspace.
 
-## Stack
+## Features
 
-React powers the opportunity board and filters. The landing page and existing dialog interactions share the same frontend. Express on Node.js serves the frontend and API. MongoDB stores accounts, profiles, job listings, bookmarks, organization follows and applications. Content recommendations combine TF-IDF cosine similarity, skill overlap, interests and work preferences.
+- **Personalized discovery.** Choose skills and interests during onboarding. Add a career goal, location, experience level, and preferred work arrangement to refine the feed.
+- **Job and event search.** Filter by opportunity type or work mode, or search by title, organization, skill, or location. Event categories include hackathons, workshops, seminars, conferences, and networking.
+- **Organization discovery.** Browse organizations, follow a team, and explore its open opportunities.
+- **Application tracking.** Bookmark listings, submit a job application or event registration with an optional note, check its status, or withdraw it.
+- **Organizer studio.** Publish, edit, and remove listings. Review submissions and mark candidates as shortlisted, accepted, or declined.
+- **Account access.** Candidate and organization accounts use password hashing and signed session cookies. The recommendation engine runs within the application without an external AI service.
 
-## Run locally
+## Organizer Studio
 
-Use Node.js 24 and either MongoDB Community Server or MongoDB Atlas. From the repository root:
+Sign in with an organization account and open **Organizer studio**. Publish a listing with a title, description, skills, location, and work arrangement. Add compensation and a deadline where relevant, or a start date for an event.
 
-1. Copy `.env.example` to `.env`. Set `MONGODB_URI` to the database connection string and `MONGODB_DB` to the database name (default `ambit`).
-2. Generate a signing secret with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` and set `SECRET_KEY` in the local file.
-3. Run `npm ci`, `npm run build`, then `npm start`.
-4. Open http://localhost:5050. Create a candidate account to set preferences, or an organization account to publish opportunities.
+The studio shows the organization's listing and submission counts. Open a submission to read the candidate's note and update its status. Candidates see that update under **Saved & applied**.
 
-The first start adds a fictional sample catalog. In MongoDB Atlas, open Data Explorer and select the `ambit` database. The collections are `users`, `listings` and `applications`. The migration starts with a fresh database. Existing SQLite records require a separate data import.
+## Architecture Overview
 
-## Render
+```text
+backend/src/
+  server.js           Express routes, authentication, MongoDB access, and static hosting
+  rank.js             Personalized ranking and match explanations
+  catalog.json        Sample jobs and events
 
-Connect this repository as a Blueprint using the root `render.yaml`. Supply `MONGODB_URI` privately in Render and allow the web service's outbound IPs in Atlas Network Access. The Blueprint generates `SECRET_KEY`, enables HTTPS cookies and starts the Node service. The database resides in MongoDB, so the app needs no Render disk. For an existing Python service, deploy a new Node service and switch traffic after checking it.
+frontend/
+  src/board.jsx       React opportunity board, search, and filters
+  public/             Landing page, account dialogs, styles, and images
 
-For manual deployment use build command `npm ci --include=dev && npm run build` and start command `npm start` from the repository root. Check `/health` for database connectivity.
+package.json          Shared dependencies and scripts
+.env.example          Local configuration template
+render.yaml           Render web service configuration
+Dockerfile            Container build
+```
 
-## Layout
+Express serves the website and its API from the same origin. MongoDB stores accounts and profile preferences in `users`, opportunities in `listings`, and job applications and event registrations in `applications`. The initial catalog contains fictional organizations and opportunities.
 
-- `backend/src` contains the Express API, ranking logic and sample catalog.
-- `frontend/src` contains React source.
-- `frontend/public` contains the landing page, assets, and supporting browser scripts. The build generates the React bundle here.
+## Personalized Recommendations
+
+Ambit builds a TF-IDF vector from each listing's title, skills, category, and description. It compares that vector with the candidate's profile using cosine similarity, then combines the result with exact or related skill matches and work preferences.
+
+**Jobs** give more weight to the candidate's skills. **Events** give more weight to interests. For example, Python and SQL can help surface data roles, while an interest in hackathons can surface events where the candidate can put those skills to use. Opening a listing shows the reasons behind its match score.
+
+## Application Workflow and API
+
+A candidate can save a listing while deciding, then apply or register before the deadline. The organization reviews the submission in its studio, and the candidate can revisit it in their workspace.
+
+| Action | API |
+| --- | --- |
+| Create an account or sign in | `POST /api/signup`, `POST /api/login` |
+| Update skills, interests, and preferences | `POST /api/profile` |
+| Load the current user's feed and workspace | `GET /api/state` |
+| Toggle a bookmark or organization follow | `POST /api/save`, `POST /api/follow` |
+| Apply to a job or register for an event | `POST /api/apply` |
+| Update submission status or withdraw | `PATCH /api/applications/:id`, `DELETE /api/applications/:id` |
+| Publish, edit, or remove an organization's listing | `POST /api/listings`, `PATCH /api/listings/:id`, `DELETE /api/listings/:id` |
+
+## Environment Configuration
+
+Copy [.env.example](.env.example) to `.env` in the repository root. Keep the populated file private.
+
+| Variable | Purpose |
+| --- | --- |
+| `MONGODB_URI` | **Required.** Connection string for a running local MongoDB server or an Atlas cluster. |
+| `SECRET_KEY` | **Required.** A random signing secret. Keep it stable across restarts so existing sessions remain valid. |
+| `MONGODB_DB` | Database name. Defaults to `ambit`. |
+| `PORT` | Web server port. Defaults to `5050` locally. |
+| `COOKIE_SECURE` | Use `0` for local HTTP and `1` when serving over HTTPS. |
+
+Generate a signing secret and paste the result into your local configuration:
+
+```sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+## Installation & Local Setup
+
+Use **Node.js 24** and a running MongoDB server or Atlas cluster.
+
+```sh
+git clone https://github.com/Adit8676/Ambit.git
+cd Ambit
+npm ci
+```
+
+Complete the [environment configuration](#environment-configuration), then build the React board and start the app from the repository root:
+
+```sh
+npm run build
+npm start
+```
+
+Open [Ambit locally](http://localhost:5050). To try both sides of the workflow, create an organization account and publish a job. In a second browser profile, create a candidate account, choose skills, and apply. Return to the organizer studio to review the submission.
+
+## Health Check
+
+Open [the local health endpoint](http://localhost:5050/health). A successful response, `{"ok":true}`, confirms that the Express server can reach MongoDB.
