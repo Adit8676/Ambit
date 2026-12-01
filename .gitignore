@@ -5,3 +5,6 @@ instance/
 
 /DESIGN.md
 /PRODUCT.md
+
+node_modules/
+/frontend/public/board.js

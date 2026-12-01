@@ -1,0 +1,219 @@
+import React, { useState, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+const empty = {
+  listings: [],
+  organizations: [],
+  saved: [],
+  following: [],
+  applications: [],
+  inbox: [],
+  user: null,
+};
+window.state = empty;
+window.needsPreferences = () =>
+  window.state.user?.role === "candidate" &&
+  (!window.state.user.skills?.length || !window.state.user.interests?.length);
+const byId = (id) => document.getElementById(id);
+const pageName = () =>
+  ["jobs", "events"].includes(location.hash.slice(1))
+    ? location.hash.slice(1)
+    : "discover";
+function Opportunity({ item, saved }) {
+  const x = item;
+  return (
+    <article className="card">
+      <div className="cardtop">
+        <span className="monogram" style={{ "--t": "#d7e6d5" }}>
+          {x.org
+            .split(" ")
+            .slice(0, 2)
+            .map((w) => w[0])
+            .join("")}
+        </span>
+        <div>
+          <div className="orgname">{x.org}</div>
+          <span className="type">{x.category}</span>
+        </div>
+        <button
+          className="save"
+          aria-label={"Save " + x.title}
+          aria-pressed={saved}
+          onClick={() => window.flow("save", x.id)}
+        >
+          {saved ? "★" : "☆"}
+        </button>
+      </div>
+      <button className="rolename" onClick={() => window.flow("detail", x.id)}>
+        {x.title}
+      </button>
+      <div className="meta">
+        {[
+          ...new Set([x.location, x.mode, x.compensation].filter(Boolean)),
+        ].join(" · ")}
+      </div>
+      <div className="cardfoot">
+        {x.skills.slice(0, 3).map((s) => (
+          <span key={s} className="tag">
+            {s}
+          </span>
+        ))}
+        {x.score != null && <span className="match">{x.score}% match</span>}
+      </div>
+    </article>
+  );
+}
+function Board() {
+  const [data, setData] = useState(empty),
+    [page, setPage] = useState(pageName),
+    [category, setCategory] = useState("All"),
+    [query, setQuery] = useState(""),
+    [mode, setMode] = useState(""),
+    [error, setError] = useState("");
+  useEffect(() => {
+    window.refresh = async () => {
+      const response = await fetch("/api/state");
+      if (!response.ok) throw Error("Unable to load opportunities.");
+      window.state = await response.json();
+      setData(window.state);
+      setError("");
+    };
+    window.refresh().catch((e) => setError(e.message));
+    function navigate() {
+      setPage(pageName());
+      setCategory("All");
+      setQuery("");
+      setMode("");
+      if (
+        window.state.user &&
+        ["#jobs", "#events", "#discover"].includes(location.hash)
+      )
+        byId("board").scrollIntoView();
+    }
+    function click(e) {
+      const b = e.target.closest("[data-page],[data-flow]");
+      if (!b || b.closest("dialog")) return;
+      if (b.dataset.page) {
+        location.hash = b.dataset.page;
+        navigate();
+      } else window.flow(b.dataset.flow);
+    }
+    document.addEventListener("click", click);
+    window.addEventListener("hashchange", navigate);
+    return () => {
+      document.removeEventListener("click", click);
+      window.removeEventListener("hashchange", navigate);
+    };
+  }, []);
+  useEffect(() => {
+    const u = data.user,
+      setup = window.needsPreferences(),
+      member = !!u && !setup;
+    for (const [id, visible] of Object.entries({
+      welcome: !u,
+      setup,
+      member,
+      membernav: member,
+      publicnav: !u,
+      "member-footer": member,
+      "public-footer": !u,
+      "guest-footer": !u,
+    })) {
+      if (byId(id)) byId(id).hidden = !visible;
+    }
+    byId("account").textContent = u ? u.name : "Sign in ↗";
+    byId("account").dataset.flow = u ? "profile" : "auth";
+    if (byId("matchcopy"))
+      byId("matchcopy").textContent = u?.skills?.length
+        ? "Open an opportunity to see why it matches your profile."
+        : "Add your interests and skills to discover roles that fit you.";
+    document
+      .querySelectorAll("nav [data-page]")
+      .forEach((b) =>
+        b.setAttribute("aria-current", String(b.dataset.page === page)),
+      );
+  }, [data, page]);
+  const base = data.listings.filter(
+    (x) =>
+      page === "discover" || x.kind === (page === "jobs" ? "job" : "event"),
+  );
+  const categories =
+    page === "discover"
+      ? ["All", "Full-time", "Internship", "Events"]
+      : ["All", ...new Set(base.map((x) => x.category))];
+  const rows = base.filter(
+    (x) =>
+      (category === "All" ||
+        category === x.category ||
+        (category === "Events" && x.kind === "event")) &&
+      (!mode || x.mode === mode) &&
+      [x.title, x.org, x.location, x.category, ...x.skills]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  return (
+    <>
+      <div className="titleline">
+        <h2>
+          {
+            {
+              discover: "Opportunity board",
+              jobs: "Explore jobs",
+              events: "Explore events",
+            }[page]
+          }
+        </h2>
+        <span>{rows.length} results</span>
+      </div>
+      <div className="tools">
+        <label className="search">
+          ⌕{" "}
+          <input
+            aria-label="Search opportunities"
+            type="search"
+            placeholder="Search roles, skills or companies"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        <select
+          aria-label="Work mode"
+          value={mode}
+          onChange={(e) => setMode(e.target.value)}
+        >
+          {["", "Remote", "Hybrid", "In person"].map((o) => (
+            <option key={o} value={o}>
+              {o || "All modes"}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div id="tabs">
+        {categories.map((c) => (
+          <button
+            key={c}
+            aria-pressed={c === category}
+            onClick={() => setCategory(c)}
+          >
+            {{
+              All: "All opportunities",
+              Internship: "Internships",
+              "Full-time": "Full-time jobs",
+            }[c] || c}
+          </button>
+        ))}
+      </div>
+      <div aria-live="polite">
+        {rows.map((x) => (
+          <Opportunity key={x.id} item={x} saved={data.saved.includes(x.id)} />
+        ))}
+        {!rows.length && (
+          <p className="empty">
+            {error || "No opportunities match these filters."}
+          </p>
+        )}
+      </div>
+    </>
+  );
+}
+createRoot(byId("board")).render(<Board />);

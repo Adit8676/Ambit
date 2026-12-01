@@ -1,11 +1,17 @@
-FROM python:3.13-slim
+FROM node:24-slim AS build
 WORKDIR /app
-COPY backend/requirements.txt ./backend/requirements.txt
-RUN pip install --no-cache-dir -r backend/requirements.txt && useradd --create-home relay && mkdir /data && chown relay:relay /data
-COPY backend/src ./backend/src
-COPY frontend/public ./frontend/public
-USER relay
-ENV RELAY_DATA_DIR=/data PORT=8080
-WORKDIR /app/backend/src
+COPY package*.json ./
+RUN npm ci
+COPY frontend ./frontend
+RUN npm run build
+
+FROM node:24-slim
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY backend ./backend
+COPY --from=build /app/frontend/public ./frontend/public
+USER node
+ENV NODE_ENV=production PORT=8080
 EXPOSE 8080
-CMD ["sh","-c","exec waitress-serve --listen=0.0.0.0:${PORT} app:app"]
+CMD ["npm","start"]

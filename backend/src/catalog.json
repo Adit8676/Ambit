@@ -1,0 +1,290 @@
+[
+  {
+    "id": 1,
+    "title": "Product Designer",
+    "org": "Forma Studio",
+    "kind": "job",
+    "category": "Full-time",
+    "location": "Bengaluru",
+    "mode": "Hybrid",
+    "level": "Associate",
+    "skills": [
+      "Figma",
+      "Product Design",
+      "User Research"
+    ],
+    "compensation": "₹12–18 LPA",
+    "description": "Design the tools independent studios use to manage creative projects. Run interviews, prototype new planning workflows and partner with engineers from first sketch to release.",
+    "featured": true
+  },
+  {
+    "id": 2,
+    "title": "Frontend Engineer",
+    "org": "Orbit Labs",
+    "kind": "job",
+    "category": "Full-time",
+    "location": "Remote",
+    "mode": "Remote",
+    "level": "Associate",
+    "skills": [
+      "React",
+      "TypeScript",
+      "Accessibility"
+    ],
+    "compensation": "₹16–24 LPA",
+    "description": "Build accessible interfaces for a collaborative mapping product. Own a feature from API integration through layout, keyboard navigation and performance tuning.",
+    "featured": true
+  },
+  {
+    "id": 3,
+    "title": "Data Science Intern",
+    "org": "Prism Works",
+    "kind": "job",
+    "category": "Internship",
+    "location": "Pune",
+    "mode": "Hybrid",
+    "level": "Entry level",
+    "skills": [
+      "Python",
+      "SQL",
+      "Statistics"
+    ],
+    "compensation": "₹35,000 / month",
+    "description": "Join a four-month applied data residency. Explore anonymized transit records, evaluate demand forecasts and present a reproducible notebook to the research team.",
+    "featured": true
+  },
+  {
+    "id": 4,
+    "title": "Design Systems Jam",
+    "org": "Forma Studio",
+    "kind": "event",
+    "category": "Workshop",
+    "location": "Bengaluru",
+    "mode": "In person",
+    "level": "All levels",
+    "skills": [
+      "Figma",
+      "Accessibility",
+      "Design Systems"
+    ],
+    "compensation": "Free",
+    "description": "Bring a component that keeps breaking. Pair with another designer to audit its states, document contrast requirements and publish a working token set.",
+    "featured": true
+  },
+  {
+    "id": 5,
+    "title": "Build for the City",
+    "org": "Orbit Labs",
+    "kind": "event",
+    "category": "Hackathon",
+    "location": "Hyderabad",
+    "mode": "Hybrid",
+    "level": "All levels",
+    "skills": [
+      "React",
+      "APIs",
+      "UX"
+    ],
+    "compensation": "Free",
+    "description": "Prototype a tool that makes city services easier to access. Teams of two to four get an open-data starter kit, mentor hours and a public demo session.",
+    "featured": true
+  },
+  {
+    "id": 6,
+    "title": "Applied ML Engineer",
+    "org": "Kite Research",
+    "kind": "job",
+    "category": "Full-time",
+    "location": "Hyderabad",
+    "mode": "Hybrid",
+    "level": "Mid level",
+    "skills": [
+      "Python",
+      "Machine Learning",
+      "PyTorch"
+    ],
+    "compensation": "₹22–32 LPA",
+    "description": "Develop matching models for a multilingual discovery product. Compare offline ranking metrics, investigate bias and work with engineers to serve predictions.",
+    "featured": false
+  },
+  {
+    "id": 7,
+    "title": "Backend Engineering Intern",
+    "org": "Fieldwork",
+    "kind": "job",
+    "category": "Internship",
+    "location": "Chennai",
+    "mode": "In person",
+    "level": "Entry level",
+    "skills": [
+      "Node.js",
+      "PostgreSQL",
+      "APIs"
+    ],
+    "compensation": "₹30,000 / month",
+    "description": "Ship scheduling APIs for a field research platform. Build data validations, document an endpoint and shadow a deployment with your engineering mentor.",
+    "featured": false
+  },
+  {
+    "id": 8,
+    "title": "Engineering After Hours",
+    "org": "Orbit Labs",
+    "kind": "event",
+    "category": "Networking",
+    "location": "Pune",
+    "mode": "In person",
+    "level": "All levels",
+    "skills": [
+      "Backend",
+      "DevOps",
+      "Cloud"
+    ],
+    "compensation": "Free",
+    "description": "Meet platform engineers over short, facilitated tables about reliability, first jobs and developer tools. Bring one question and a project to share.",
+    "featured": false
+  },
+  {
+    "id": 9,
+    "title": "Growth Marketing Associate",
+    "org": "Paper Plane",
+    "kind": "job",
+    "category": "Full-time",
+    "location": "Mumbai",
+    "mode": "Hybrid",
+    "level": "Associate",
+    "skills": [
+      "Marketing",
+      "Copywriting",
+      "SEO"
+    ],
+    "compensation": "₹7–11 LPA",
+    "description": "Help creators find a new publishing platform. Plan experiments, write launch copy and report how readers move from discovery to their first publication.",
+    "featured": false
+  },
+  {
+    "id": 10,
+    "title": "Trustworthy Models Forum",
+    "org": "Kite Research",
+    "kind": "event",
+    "category": "Seminar",
+    "location": "Online",
+    "mode": "Remote",
+    "level": "All levels",
+    "skills": [
+      "Machine Learning",
+      "Statistics",
+      "AI"
+    ],
+    "compensation": "Free",
+    "description": "Explore evaluation failures in language models through worked examples. The session closes with a moderated discussion of privacy and model documentation.",
+    "featured": false
+  },
+  {
+    "id": 11,
+    "title": "Analytics Engineer",
+    "org": "Prism Works",
+    "kind": "job",
+    "category": "Full-time",
+    "location": "Remote",
+    "mode": "Remote",
+    "level": "Mid level",
+    "skills": [
+      "SQL",
+      "Python",
+      "Data Visualization"
+    ],
+    "compensation": "₹18–26 LPA",
+    "description": "Turn operational data into reliable, documented metrics. Maintain transformations, review dashboard logic and teach product teams to interpret uncertainty.",
+    "featured": false
+  },
+  {
+    "id": 12,
+    "title": "Open Interface Summit",
+    "org": "Fieldwork",
+    "kind": "event",
+    "category": "Conference",
+    "location": "Chennai",
+    "mode": "Hybrid",
+    "level": "All levels",
+    "skills": [
+      "Accessibility",
+      "Frontend",
+      "UX"
+    ],
+    "compensation": "Free",
+    "description": "A day of practical talks on inclusive products, resilient frontends and research in low-bandwidth settings. Participate on site or join the live stream.",
+    "featured": false
+  },
+  {
+    "id": 13,
+    "title": "Visual Design Intern",
+    "org": "Paper Plane",
+    "kind": "job",
+    "category": "Internship",
+    "location": "Remote",
+    "mode": "Remote",
+    "level": "Entry level",
+    "skills": [
+      "Figma",
+      "Illustration",
+      "Typography"
+    ],
+    "compensation": "₹28,000 / month",
+    "description": "Create editorial illustrations and publication templates for an independent creator network. Build a small portfolio of shipped assets alongside an art director.",
+    "featured": false
+  },
+  {
+    "id": 14,
+    "title": "Cloud Platform Engineer",
+    "org": "Northline",
+    "kind": "job",
+    "category": "Full-time",
+    "location": "Bengaluru",
+    "mode": "Hybrid",
+    "level": "Mid level",
+    "skills": [
+      "AWS",
+      "Docker",
+      "Terraform"
+    ],
+    "compensation": "₹20–30 LPA",
+    "description": "Maintain the cloud infrastructure behind real-time logistics tools. Automate environment provisioning, improve observability and help teams deploy reliably.",
+    "featured": false
+  },
+  {
+    "id": 15,
+    "title": "Data Stories Lab",
+    "org": "Prism Works",
+    "kind": "event",
+    "category": "Workshop",
+    "location": "Online",
+    "mode": "Remote",
+    "level": "Entry level",
+    "skills": [
+      "Data Visualization",
+      "SQL",
+      "Analytics"
+    ],
+    "compensation": "Free",
+    "description": "Turn a messy public dataset into a clear, accessible chart. Learn to choose a useful metric, validate assumptions and write a concise takeaway.",
+    "featured": false
+  },
+  {
+    "id": 16,
+    "title": "Developer Tools Sprint",
+    "org": "Northline",
+    "kind": "event",
+    "category": "Hackathon",
+    "location": "Online",
+    "mode": "Remote",
+    "level": "All levels",
+    "skills": [
+      "Python",
+      "DevOps",
+      "APIs"
+    ],
+    "compensation": "Free",
+    "description": "Build a small tool that removes a recurring engineering chore. Submit a runnable prototype and a two-minute walkthrough for peer review.",
+    "featured": false
+  }
+]

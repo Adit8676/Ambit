@@ -5,3 +5,5 @@ instance
 **/__pycache__
 DESIGN.md
 PRODUCT.md
+
+node_modules
