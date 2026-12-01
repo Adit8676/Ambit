@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: ambit
+    runtime: python
+    plan: starter
+    branch: main
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend/src && waitress-serve --listen=0.0.0.0:$PORT app:app
+    healthCheckPath: /health
+    disk:
+      name: ambit-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: RELAY_DATA_DIR
+        value: /var/data

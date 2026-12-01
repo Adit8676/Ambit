@@ -121,6 +121,12 @@ def same_origin():
         if request.headers.get("Sec-Fetch-Site") == "cross-site":
             abort(403, "Open Relay to make this change.")
 
+@app.get("/health")
+def health():
+    db().execute("SELECT id FROM listings LIMIT 1").fetchone()
+    return jsonify(ok=True)
+
+
 @app.get("/")
 def index():
     return app.send_static_file("index.html")

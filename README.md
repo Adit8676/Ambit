@@ -20,6 +20,14 @@ python -m venv .venv
 
 Open http://127.0.0.1:5050. On macOS or Linux use `.venv/bin/python` for the last two commands. Create a candidate account and add skills to see ranked results. In a second browser profile, create an organization account, publish a listing and review applications. Initial catalog organizations have no login.
 
+## Deploy on Render
+
+1. In the Render Dashboard, choose **New → Blueprint**.
+2. Connect `Adit8676/Ambit` and select the `main` branch. Render will read `render.yaml` from the repository root.
+3. Review the service and disk, then deploy. Open the service's `onrender.com` URL once it is live.
+
+The Blueprint uses a paid Starter web service with a 1 GB persistent disk. SQLite needs the disk to preserve accounts, listings, and applications across deploys. Render generates the session secret, supplies the port, and checks `/health`. You do not need to enter a database URL or API key.
+
 ## Deploy using Docker
 
 Build with `docker build -t relay .`. Create a Docker volume with `docker volume create relay-data`. Generate a random secret locally with `python -c "import secrets; print(secrets.token_hex(32))"` and store it as `SECRET_KEY` in the hosting service's secret settings or your deployment shell. Keep the same secret between restarts.
