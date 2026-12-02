@@ -1,33 +1,34 @@
 # Ambit — Where ambition meets opportunity
 
-Ambit is a MERN platform for discovering jobs, internships, and technical events. Candidates get a feed ranked by their skills and interests. Organizations publish opportunities and review applications and registrations in the same workspace.
+Ambit is a MERN platform for discovering jobs, internships, and technical events. Candidates get a feed ranked by their skills and interests. Organizations sign in to a dedicated dashboard to publish opportunities, track responses, and review applicants. [Open Ambit](https://ambit-2g1t.onrender.com)
 
 ## Features
 
 - **Personalized discovery.** Choose skills and interests during onboarding. Add a career goal, location, experience level, and preferred work arrangement to refine the feed.
-- **Job and event search.** Filter by opportunity type or work mode, or search by title, organization, skill, or location. Event categories include hackathons, workshops, seminars, conferences, and networking.
-- **Organization discovery.** Browse organizations, follow a team, and explore its open opportunities.
+- **Job and event search.** Search by title, organization, skill, or location. Combine opportunity type and work arrangement (Remote, Hybrid, or In person) with filters for open listings, saved listings, or opportunities you’ve already applied to or registered for.
+- **Organization discovery.** Search the organization directory by team name or opportunity. Each card shows follower and listing counts. Open a team to browse its postings or follow it.
 - **Application tracking.** Bookmark listings, submit a job application or event registration with an optional note, check its status, or withdraw it.
 - **Organizer studio.** Publish, edit, and remove listings. Review submissions and mark candidates as shortlisted, accepted, or declined.
-- **Account access.** Candidate and organization accounts use password hashing and signed session cookies. Sign up and sign in use an email address and password; the platform does not send account emails. The recommendation engine runs within the application without an external AI service.
+- **Account access.** Candidates and organizations sign in with an email address and password. Ambit stores salted scrypt password hashes and uses signed session cookies.
 
 ## Organizer Studio
 
-Sign in with an organization account and open **Organizer studio**. Publish a listing with a title, description, skills, location, and work arrangement. Add compensation and a deadline where relevant, or a start date for an event.
+Organization accounts land directly in **Organizer studio**. To publish a job or event, choose its type and select skills from the same pool candidates use. Enter the title, description, location, and work arrangement. Add compensation or a prize, a deadline, and an event start date where relevant.
 
-The studio shows the organization's listing and submission counts. Open a submission to read the candidate's note and update its status. Candidates see that update under **Saved & applied**.
+**Posting performance** shows open postings, job applications, and event registrations for the signed-in organization. Select **Awaiting review**, **Shortlisted**, **Accepted**, or **Declined** to open the corresponding responses. To review a single opening, select its response count under **Your postings**. Status updates appear on the candidate’s opportunity card and under **Saved & applied**.
 
 ## Architecture Overview
 
 ```text
 backend/src/
   server.js           Express routes, authentication, MongoDB access, and static hosting
-  rank.js             Personalized ranking and match explanations
+  rank.js             Personalized job and event scoring
   catalog.json        Sample jobs and events
 
 frontend/
-  src/board.jsx       React opportunity board, search, and filters
-  public/             Landing page, account dialogs, styles, and images
+  src/board.jsx       Candidate board, search, filters, and organization directory
+  src/organizer.jsx   Organization dashboard, posting analytics, and response filters
+  public/             Landing page, sign-in and signup views, interaction flows, and assets
 
 package.json          Shared dependencies and scripts
 .env.example          Local configuration template
@@ -41,7 +42,7 @@ Express serves the website and its API from the same origin. MongoDB stores acco
 
 Ambit builds a TF-IDF vector from each listing's title, skills, category, and description. It compares that vector with the candidate's profile using cosine similarity, then combines the result with exact or related skill matches and work preferences.
 
-**Jobs** give more weight to the candidate's skills. **Events** give more weight to interests. For example, Python and SQL can help surface data roles, while an interest in hackathons can surface events where the candidate can put those skills to use. Opening a listing shows the reasons behind its match score.
+For **jobs**, the profile vector emphasizes skills. For **events**, it emphasizes interests. For example, Python and SQL can surface data roles, while a hackathon interest can bring related events higher in the feed. Opportunity cards display the resulting match percentage alongside the listing’s skill tags. The ranking runs in the Node.js backend and requires no AI API key.
 
 ## Application Workflow and API
 
