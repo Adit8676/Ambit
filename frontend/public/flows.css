@@ -50,4 +50,11 @@ body.auth-open{overflow:hidden}
 @media(max-width:900px){.auth-page-grid{grid-template-columns:minmax(300px,.85fr) minmax(420px,1.15fr)}.auth-story{padding-right:34px;padding-left:34px}.auth-panel{padding-right:clamp(24px,5vw,52px);padding-left:clamp(24px,5vw,52px)}}
 @media(max-width:760px){.auth-page-grid{display:block}.auth-story{display:none}.auth-panel{min-height:100svh;padding:22px clamp(20px,6vw,42px) 18px}.auth-panel-top .auth-back{display:none}.auth-panel-top .auth-mobile-brand{display:flex}.auth-form-wrap{margin:clamp(62px,9vh,90px) auto 0;width:min(100%,440px);padding:0}}
 @media(max-width:380px){.auth-panel{padding-right:18px;padding-left:18px}.auth-route-label{font-size:11px}.auth-form-wrap h2{font-size:34px}}
-@media(prefers-reduced-motion:reduce){.auth-form input,.auth-form select,.auth-submit{transition:none}}
+@media(prefers-reduced-motion:reduce){.auth-form input,.auth-form select,.auth-submit,.auth-password-toggle{transition:none}}
+
+.auth-password-control{position:relative;display:block;width:100%}
+.auth-password-control input{padding-right:52px}
+.auth-password-toggle{position:absolute;top:50%;right:6px;display:grid;place-items:center;width:38px;height:38px;transform:translateY(-50%);border-radius:8px;color:#52695a;cursor:pointer;transition:background .18s,color .18s}
+.auth-password-toggle:hover{background:#e3ebdf;color:#203d30}
+.auth-password-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.auth-password-toggle:focus-visible{outline:3px solid #d79b4c;outline-offset:1px}

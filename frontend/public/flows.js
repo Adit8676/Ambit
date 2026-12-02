@@ -10,6 +10,8 @@
   authPage.setAttribute('aria-labelledby','auth-title'); document.body.append(authPage);
   const state = () => window.state || {};
   const escape = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const eyeIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.4 12s3.5-6.5 9.6-6.5 9.6 6.5 9.6 6.5-3.5 6.5-9.6 6.5S2.4 12 2.4 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const eyeOffIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.8 5.2A10.5 10.5 0 0 1 12 5c6.1 0 9.6 7 9.6 7a16.7 16.7 0 0 1-3.1 3.9M6.2 6.2A16.7 16.7 0 0 0 2.4 12s3.5 6.5 9.6 6.5c1 0 2-.2 2.9-.5"/></svg>';
   const same = (a,b) => String(a) === String(b);
   const includes = (arr,value) => (arr || []).some(i => same(i,value));
   const listing = id => (state().listings || []).find(l => same(l.id,id));
@@ -26,7 +28,8 @@
     const input = choices ? '<select name="'+name+'">'+choices.map(x=>'<option '+(x===value?'selected':'')+'>'+escape(x)+'</option>').join('')+'</select>' :
       opts.area ? '<textarea rows="4" name="'+name+'"'+attrs+'>'+escape(value)+'</textarea>' :
       '<input name="'+name+'" type="'+(opts.type||'text')+'" value="'+escape(value)+'"'+attrs+(opts.hint?' placeholder="'+escape(opts.hint)+'"':'')+'>';
-    return '<label>'+escape(label)+input+'</label>';
+    const control = opts.reveal ? '<span class="auth-password-control">'+input+'<button class="auth-password-toggle" type="button" aria-label="Show password" aria-pressed="false" data-password-toggle>'+eyeOffIcon+'</button></span>' : input;
+    return '<label>'+escape(label)+control+'</label>';
   }
   function show(title,content){
     handlers=[]; formHandler=null;
@@ -69,7 +72,7 @@
     fields = (reg ? field('I’m here as','role',isOrg?'Organization':'Candidate',{choices:['Candidate','Organization']})+
       field(isOrg?'Your name or organization':'Your name','name','',{required:true,complete:'name'}) : '')+
       field('Email address','email','',{type:'email',required:true,complete:'email'})+
-      field('Password','password','',{type:'password',min:reg?8:0,required:true,complete:reg?'new-password':'current-password'});
+      field('Password','password','',{type:'password',min:reg?8:0,required:true,complete:reg?'new-password':'current-password',reveal:true});
     formHandler = async data=>{
       if(data.role)data.role=data.role.toLowerCase();
       await mutate(reg?'signup':'login',data);
@@ -116,6 +119,18 @@
     if(['#signup','#login'].includes(location.hash))location.hash=authReturnHash||'#top';
   }
   authPage.addEventListener('click',e=>{
+    const passwordToggle=e.target.closest('[data-password-toggle]');
+    if(passwordToggle){
+      const input=passwordToggle.parentElement.querySelector('input');
+      if(input){
+        const visible=input.type==='password';
+        input.type=visible?'text':'password';
+        passwordToggle.setAttribute('aria-label',visible?'Hide password':'Show password');
+        passwordToggle.setAttribute('aria-pressed',String(visible));
+        passwordToggle.innerHTML=visible?eyeIcon:eyeOffIcon;
+      }
+      return;
+    }
     const close=e.target.closest('[data-auth-close]'); if(close){e.preventDefault();closeAuth();return;}
     const switcher=e.target.closest('[data-auth-switch]'); if(switcher){e.preventDefault();authRole=authPage.querySelector('[name="role"]')?.value.toLowerCase()||authRole;if(['signup','login'].includes(switcher.dataset.authSwitch))auth(switcher.dataset.authSwitch==='signup',authNext,authRole);}
   });
