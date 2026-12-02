@@ -74,6 +74,19 @@ const tags = (value) => {
     fail(400, "Choose valid skills or interests.");
   return [...new Set(value.map((v) => str(v, 100)).filter(Boolean))];
 };
+const normalizeMode = (value) => {
+  const mode = str(value, 250);
+  if (!mode) return "";
+  const key = mode.toLowerCase().replace(/[\s_-]+/g, "");
+  const canonical = {
+    remote: "Remote",
+    hybrid: "Hybrid",
+    onsite: "In person",
+    inperson: "In person",
+  }[key];
+  if (!canonical) fail(400, "Choose Remote, Hybrid, or In person.");
+  return canonical;
+};
 const ok = (res) => res.json({ ok: true });
 const empty = {
   user: null,
@@ -171,7 +184,9 @@ app.post("/api/profile", async (req, res) => {
     if (k in req.body)
       edit[k] = ["skills", "interests"].includes(k)
         ? tags(req.body[k])
-        : str(req.body[k]);
+        : k === "mode"
+          ? normalizeMode(req.body[k])
+          : str(req.body[k]);
   if (Object.keys(edit).length)
     await users.updateOne({ _id: req.user._id }, { $set: edit });
   ok(res);
@@ -311,7 +326,10 @@ async function publish(req, res) {
     "start_date",
     "compensation",
   ])
-    item[key] = str(data[key], key === "description" ? 10000 : 250);
+    item[key] =
+      key === "mode"
+        ? normalizeMode(data[key])
+        : str(data[key], key === "description" ? 10000 : 250);
   if (!item.title || !item.description)
     fail(400, "Enter a title and description.");
   const types = {

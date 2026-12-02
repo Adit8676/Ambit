@@ -15,7 +15,7 @@ window.needsPreferences = () =>
   (!window.state.user.skills?.length || !window.state.user.interests?.length);
 const byId = (id) => document.getElementById(id);
 const pageName = () =>
-  ["jobs", "events"].includes(location.hash.slice(1))
+  ["jobs", "events", "organizations"].includes(location.hash.slice(1))
     ? location.hash.slice(1)
     : "discover";
 function Opportunity({ item, saved }) {
@@ -90,7 +90,7 @@ function Board() {
       setMode("");
       if (
         window.state.user &&
-        ["#jobs", "#events", "#discover"].includes(location.hash)
+        ["#jobs", "#events", "#discover", "#organizations"].includes(location.hash)
       )
         byId("board").scrollIntoView();
     }
@@ -156,11 +156,19 @@ function Board() {
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
+  const organizationRows = data.organizations.filter((organization) =>
+    [organization.name, ...(data.listings
+      .filter((listing) => String(listing.org_id) === String(organization.id))
+      .flatMap((listing) => [listing.title, listing.category]))]
+      .join(" ")
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
+  );
   return (
     <>
       <div className="titleline">
         <h2>
-          {
+          {page === "organizations" ? "Organizations to know" :
             {
               discover: "Opportunity board",
               jobs: "Explore jobs",
@@ -168,20 +176,20 @@ function Board() {
             }[page]
           }
         </h2>
-        <span>{rows.length} results</span>
+        <span>{page === "organizations" ? organizationRows.length : rows.length} results</span>
       </div>
       <div className="tools">
         <label className="search">
           ⌕{" "}
           <input
-            aria-label="Search opportunities"
+            aria-label={page === "organizations" ? "Search organizations" : "Search opportunities"}
             type="search"
-            placeholder="Search roles, skills or companies"
+            placeholder={page === "organizations" ? "Search organizations or opportunities" : "Search roles, skills or companies"}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        <select
+        {page !== "organizations" && <select
           aria-label="Work mode"
           value={mode}
           onChange={(e) => setMode(e.target.value)}
@@ -191,33 +199,69 @@ function Board() {
               {o || "All modes"}
             </option>
           ))}
-        </select>
+        </select>}
       </div>
-      <div id="tabs">
-        {categories.map((c) => (
-          <button
-            key={c}
-            aria-pressed={c === category}
-            onClick={() => setCategory(c)}
-          >
-            {{
-              All: "All opportunities",
-              Internship: "Internships",
-              "Full-time": "Full-time jobs",
-            }[c] || c}
-          </button>
-        ))}
-      </div>
-      <div aria-live="polite">
-        {rows.map((x) => (
-          <Opportunity key={x.id} item={x} saved={data.saved.includes(x.id)} />
-        ))}
-        {!rows.length && (
-          <p className="empty">
-            {error || "No opportunities match these filters."}
-          </p>
-        )}
-      </div>
+      {page === "organizations" ? (
+        <div className="organization-grid" aria-live="polite">
+          {organizationRows.map((organization) => {
+            const opportunities = data.listings.filter(
+              (listing) => String(listing.org_id) === String(organization.id),
+            );
+            const initials = organization.name
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((part) => part[0])
+              .join("");
+            return (
+              <article className="organization-card" key={organization.id}>
+                <div className="organization-card-top">
+                  <span className="organization-mark" aria-hidden="true">{initials}</span>
+                  <span className="organization-count">{opportunities.length} {opportunities.length === 1 ? "opportunity" : "opportunities"}</span>
+                </div>
+                <h3>{organization.name}</h3>
+                <p>{opportunities.length
+                  ? [...new Set(opportunities.map((listing) => listing.category))].slice(0, 2).join(" · ")
+                  : "Jobs, events and community"}</p>
+                <div className="organization-card-bottom">
+                  <span>{organization.followers || 0} followers</span>
+                  <button onClick={() => window.flow("orgs", organization.id)}>
+                    View organization <span aria-hidden="true">↗</span>
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+          {!organizationRows.length && <p className="empty">{error || "No organizations match your search yet."}</p>}
+        </div>
+      ) : (
+        <>
+          <div id="tabs">
+            {categories.map((c) => (
+              <button
+                key={c}
+                aria-pressed={c === category}
+                onClick={() => setCategory(c)}
+              >
+                {{
+                  All: "All opportunities",
+                  Internship: "Internships",
+                  "Full-time": "Full-time jobs",
+                }[c] || c}
+              </button>
+            ))}
+          </div>
+          <div aria-live="polite">
+            {rows.map((x) => (
+              <Opportunity key={x.id} item={x} saved={data.saved.includes(x.id)} />
+            ))}
+            {!rows.length && (
+              <p className="empty">
+                {error || "No opportunities match these filters."}
+              </p>
+            )}
+          </div>
+        </>
+      )}
     </>
   );
 }

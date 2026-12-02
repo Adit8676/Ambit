@@ -15,7 +15,6 @@
   const same = (a,b) => String(a) === String(b);
   const includes = (arr,value) => (arr || []).some(i => same(i,value));
   const listing = id => (state().listings || []).find(l => same(l.id,id));
-  const split = s => String(s || '').split(',').map(x=>x.trim()).filter(Boolean);
   const date = value => value ? new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric'}).format(new Date(value+'T12:00:00')) : '';
   let handlers = [], formHandler, busy = false;
   function button(label, callback, kind='secondary'){
@@ -171,10 +170,10 @@
   function orgs(id){
     const organizations=state().organizations || [];
     const org=organizations.find(o=>same(o.id,id));
+    if(!org){dialog.close();if(location.hash!=='#organizations')location.hash='#organizations';return;}
     if(org)return show(org.name,()=>msg(org.followers+' followers')+followButton(org)+
       '<h3>Open opportunities</h3>'+listRows((state().listings||[]).filter(l=>same(l.org_id,org.id)))+
       button('All organizations',()=>orgs(),'text'));
-    show('Organizations',()=>organizations.map(o=>row(o.name,o.followers+' followers',button('View',()=>orgs(o.id)))).join('')||msg('Organizations will appear here when they join.'));
   }
   function followButton(org){
     if(state().user?.role==='organization')return '';
@@ -222,14 +221,14 @@
     show(l.id?'Edit listing':'Publish a listing',()=>form(
       field('Opportunity type','category',l.category,{choices:[...jobTypes,...eventTypes]})+
       field('Title','title',l.title,{required:true})+field('Description','description',l.description,{area:true,required:true})+
-      field('Skills (comma separated)','skills',(l.skills||[]).join(', '))+
+      picker('Skills','skills',skillPool,l.skills||[])+
       field('Location','location',l.location)+
-      field('Arrangement','mode',l.mode,{choices:['Remote','Hybrid','On-site']})+
+      field('Arrangement','mode',l.mode,{choices:['Remote','Hybrid','In person']})+
       field('Experience level','level',l.level,{choices:['Entry level','Mid level','Senior','All levels']})+
       field('Compensation or prize','compensation',l.compensation)+
       field('Application deadline','deadline',l.deadline,{type:'date'})+
       field('Start date','start_date',l.start_date,{type:'date'}),'Save listing',async d=>{
-        await mutate(l.id?'listings/'+l.id:'listings',{...d,kind:jobTypes.includes(d.category)?'job':'event',skills:split(d.skills)},l.id?'PATCH':'POST');studio();
+        await mutate(l.id?'listings/'+l.id:'listings',{...d,kind:jobTypes.includes(d.category)?'job':'event',skills:d.skills||[]},l.id?'PATCH':'POST');studio();
       }));
   }
   function studio(){
