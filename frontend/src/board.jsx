@@ -64,7 +64,6 @@ function Opportunity({ item, saved, application, today }) {
         {Number.isFinite(deadline) && <span>{x.deadline < today ? "Closed" : "Closes"} {deadlineFormat.format(deadline)}</span>}
         {application && <strong>{application.status}</strong>}
       </div>
-      {x.matched_skills?.length > 0 && <p className="listing-fit">Matches your skills in {x.matched_skills.slice(0, 3).join(", ")}.</p>}
       <div className="cardfoot">
         {x.skills.slice(0, 3).map((s) => (
           <span key={s} className="tag">
@@ -145,7 +144,7 @@ function Board() {
     byId("account").dataset.flow = u ? "profile" : "auth";
     if (byId("matchcopy"))
       byId("matchcopy").textContent = u?.skills?.length
-        ? "Open an opportunity to see why it matches your profile."
+        ? "Update your preferences to refresh your recommendations."
         : "Add your interests and skills to discover roles that fit you.";
     document
       .querySelectorAll("nav [data-page]")

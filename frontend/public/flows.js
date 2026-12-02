@@ -194,7 +194,6 @@
     show(l.title,()=>'<div class="rf-meta">'+[l.category,l.org,l.location,l.mode].filter(Boolean).map(escape).join(' · ')+'</div>'+
       '<dl>'+[['Compensation',l.compensation],['Level',l.level],['Starts',date(l.start_date)],['Deadline',date(l.deadline)]].filter(x=>x[1]).map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+escape(b)+'</dd></div>').join('')+'</dl>'+
       '<h3>About this opportunity</h3><p class="rf-description">'+escape(l.description)+'</p><div class="rf-tags">'+(l.skills||[]).map(s=>'<span>'+escape(s)+'</span>').join('')+'</div>'+
-      (state().user?.role==='candidate' && l.reasons?.length?'<h3>Why this matches</h3>'+msg(l.reasons.join(' · ')):'')+
       '<div class="rf-actions">'+(state().user?.role==='organization'?'':application?button('View status · '+application.status,activity,'primary'):expired?msg('Applications closed'):button(l.kind==='job'?'Apply for this job':'Register for event',()=>apply(l),'primary'))+
       (state().user?.role==='organization'?'':button(includes(state().saved,id)?'Unsave':'Save for later',()=>save(id,()=>detail(id))))+
       button('View organization',()=>orgs(l.org_id),'text')+'</div>');

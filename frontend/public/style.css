@@ -247,7 +247,6 @@ body:has(#publicnav:not([hidden])) .mast>#account{justify-self:end}
 .listing-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: #435d50; font-size: .85rem; }
 .listing-progress:not(:empty) { margin-top: 10px; }
 .listing-progress strong { padding: 2px 9px; border-radius: 12px; background: #dce7d8; color: #203d30; }
-.listing-fit { margin: 10px 0 0; color: #315743; font-size: .9rem; }
 .clear-filters, .organizer-statuses a { color: #274f3d; text-decoration: underline; text-underline-offset: 3px; }
 .clear-filters { margin-inline-start: 8px; }
 .organizer-section-head .organizer-row-actions { max-width: 100%; }
