@@ -1,4 +1,5 @@
 import express from "express";
+import { rateLimit } from "express-rate-limit";
 import session from "cookie-session";
 import { MongoClient } from "mongodb";
 import {
@@ -49,7 +50,24 @@ for (const item of catalog) {
 }
 const app = express(),
   derive = promisify(scrypt);
-app.set("trust proxy", 1);
+// Render terminates HTTPS at its proxy. Direct local requests use the socket IP.
+app.set("trust proxy", process.env.RENDER === "true" ? 1 : false);
+function authLimit(windowMs, limit, message, skipSuccessfulRequests = false) {
+  return rateLimit({
+    windowMs,
+    limit,
+    skipSuccessfulRequests,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { error: message },
+  });
+}
+app.post("/api/login", authLimit(
+  15 * 60_000, 10, "Too many sign-in attempts. Try again in 15 minutes.", true,
+));
+app.post("/api/signup", authLimit(
+  60 * 60_000, 5, "Too many signup attempts. Try again in an hour.",
+));
 app.use(express.json({ limit: "64kb" }));
 app.use(
   session({

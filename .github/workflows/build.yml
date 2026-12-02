@@ -28,6 +28,58 @@ jobs:
       - name: Build application
         run: npm run build
 
+  recommendation-check:
+    name: Recommendation ranking
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test tests/ranking.test.js
+
+  syntax-check:
+    name: JavaScript syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Parse server and browser scripts
+        run: git ls-files -z -- 'backend/**/*.js' 'frontend/public/*.js' | xargs -0 -n 1 node --check
+
+  container-check:
+    name: Docker startup with MongoDB
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mongo:
+        image: mongo:8.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok'"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --tag ambit-ci .
+      - name: Start the production image against the temporary database
+        run: |
+          docker run -d --name ambit-check --network host \
+            -e MONGODB_URI=mongodb://127.0.0.1:27017 -e MONGODB_DB=ambit_ci \
+            -e SECRET_KEY="$(openssl rand -hex 32)" -e PORT=8080 ambit-ci
+      - name: Check database health, landing page, and React bundle
+        run: |
+          curl -fsS --retry 20 --retry-delay 1 --retry-connrefused localhost:8080/health | jq -e '.ok == true'
+          curl -fsS localhost:8080/ -o "$RUNNER_TEMP/ambit.html"
+          grep -Fq '/static/board.js' "$RUNNER_TEMP/ambit.html"
+          curl -fsS localhost:8080/static/board.js -o "$RUNNER_TEMP/board.js"
+          test -s "$RUNNER_TEMP/board.js"
+      - name: Show application logs on failure
+        if: failure()
+        run: docker logs ambit-check || true
+
   render-deployment:
     name: Render deployment
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
