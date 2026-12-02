@@ -20,8 +20,10 @@ const pageName = () =>
   ["jobs", "events", "organizations"].includes(location.hash.slice(1))
     ? location.hash.slice(1)
     : "discover";
-function Opportunity({ item, saved }) {
+const deadlineFormat = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+function Opportunity({ item, saved, application, today }) {
   const x = item;
+  const deadline = Date.parse(x.deadline + "T00:00:00Z");
   const meetup = x.kind === "event" && x.category === "Networking";
   return (
     <article className="card">
@@ -58,6 +60,11 @@ function Opportunity({ item, saved }) {
           ...new Set([x.location, x.mode, x.compensation].filter(Boolean)),
         ].join(" · ")}
       </div>
+      <div className="listing-progress">
+        {Number.isFinite(deadline) && <span>{x.deadline < today ? "Closed" : "Closes"} {deadlineFormat.format(deadline)}</span>}
+        {application && <strong>{application.status}</strong>}
+      </div>
+      {x.matched_skills?.length > 0 && <p className="listing-fit">Matches your skills in {x.matched_skills.slice(0, 3).join(", ")}.</p>}
       <div className="cardfoot">
         {x.skills.slice(0, 3).map((s) => (
           <span key={s} className="tag">
@@ -75,6 +82,7 @@ function Board() {
     [category, setCategory] = useState("All"),
     [query, setQuery] = useState(""),
     [mode, setMode] = useState(""),
+    [collection, setCollection] = useState("all"),
     [error, setError] = useState("");
   useEffect(() => {
     window.refresh = async () => {
@@ -90,6 +98,7 @@ function Board() {
       setCategory("All");
       setQuery("");
       setMode("");
+      setCollection("all");
       if (
         window.state.user?.role === "candidate" &&
         ["#jobs", "#events", "#discover", "#organizations"].includes(location.hash)
@@ -155,12 +164,17 @@ function Board() {
     page === "discover"
       ? ["All", "Full-time", "Internship", "Events"]
       : ["All", ...new Set(base.map((x) => x.category))];
+  const today = new Date().toISOString().slice(0, 10);
+  const applications = new Map(data.applications.map((item) => [item.listing_id, item]));
   const rows = base.filter(
     (x) =>
       (category === "All" ||
         category === x.category ||
         (category === "Events" && x.kind === "event")) &&
       (!mode || x.mode === mode) &&
+      (collection !== "saved" || data.saved.includes(x.id)) &&
+      (collection !== "submitted" || applications.has(x.id)) &&
+      (collection !== "open" || !x.deadline || x.deadline >= today) &&
       [x.title, x.org, x.location, x.category, ...x.skills]
         .join(" ")
         .toLowerCase()
@@ -210,6 +224,14 @@ function Board() {
             </option>
           ))}
         </select>}
+        {page !== "organizations" && (
+          <select aria-label="Filter by activity or availability" value={collection} onChange={(event) => setCollection(event.target.value)}>
+            <option value="all">All listings</option>
+            <option value="open">Open listings</option>
+            <option value="saved">Saved listings</option>
+            <option value="submitted">Applied or registered</option>
+          </select>
+        )}
       </div>
       {page === "organizations" ? (
         <div className="organization-grid" aria-live="polite">
@@ -262,11 +284,14 @@ function Board() {
           </div>
           <div aria-live="polite">
             {rows.map((x) => (
-              <Opportunity key={x.id} item={x} saved={data.saved.includes(x.id)} />
+              <Opportunity key={x.id} item={x} saved={data.saved.includes(x.id)} application={applications.get(x.id)} today={today} />
             ))}
             {!rows.length && (
               <p className="empty">
                 {error || "No opportunities match these filters."}
+                {(query || mode || collection !== "all" || category !== "All") && (
+                  <button className="clear-filters" onClick={() => { setQuery(""); setMode(""); setCollection("all"); setCategory("All"); }}>Clear filters</button>
+                )}
               </p>
             )}
           </div>

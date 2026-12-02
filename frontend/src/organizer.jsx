@@ -9,20 +9,21 @@ const statuses = [
 
 export default function Organizer({ data }) {
   const [posting, setPosting] = useState("");
+  const [reviewStatus, setReviewStatus] = useState("");
   const listings = data.listings.filter((item) => item.org_id === data.user.id);
   const submissionsByListing = new Map(listings.map(({ id }) => [id, []]));
   const inbox = data.inbox.filter((item) => submissionsByListing.has(item.listing_id));
   const counts = { new: 0, Shortlisted: 0, Accepted: 0, Declined: 0 };
   for (const item of inbox) {
     submissionsByListing.get(item.listing_id).push(item);
-    const status = ["Applied", "Registered"].includes(item.status) ? "new" : item.status;
+    const status = statusGroup(item);
     if (Object.hasOwn(counts, status)) counts[status]++;
   }
   const today = new Date().toISOString().slice(0, 10);
   const isOpen = (item) => !item.deadline || item.deadline >= today;
   const selected = listings.some(({ id }) => String(id) === posting) ? posting : "";
   const responses = (selected ? submissionsByListing.get(Number(selected)) : inbox)
-    .slice()
+    .filter((item) => !reviewStatus || statusGroup(item) === reviewStatus)
     .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   const jobResponses = listings
     .filter((item) => item.kind === "job")
@@ -51,7 +52,7 @@ export default function Organizer({ data }) {
         <dl className="organizer-statuses">
           {statuses.map(([key, label]) => (
             <div key={key}>
-              <dt>{label}</dt>
+              <dt><a href="#organizer-inbox" onClick={() => { setPosting(""); setReviewStatus(key); }}>{label}</a></dt>
               <dd>{counts[key]}</dd>
               <meter min="0" max={inbox.length || 1} value={counts[key]} aria-label={label} />
             </div>
@@ -70,7 +71,7 @@ export default function Organizer({ data }) {
                   <p>{item.category} · {isOpen(item) ? "Open" : "Closed"}</p>
                 </div>
                 <div className="organizer-row-actions">
-                  <a href="#organizer-inbox" onClick={() => setPosting(String(item.id))}>
+                  <a href="#organizer-inbox" onClick={() => { setPosting(String(item.id)); setReviewStatus(""); }}>
                     {submissionsByListing.get(item.id).length}{" "}
                     {item.kind === "job" ? "application" : "registration"}
                     {submissionsByListing.get(item.id).length === 1 ? "" : "s"}
@@ -87,12 +88,18 @@ export default function Organizer({ data }) {
       <section id="organizer-inbox" className="organizer-panel">
         <div className="organizer-section-head">
           <h2>Responses</h2>
+          <div className="organizer-row-actions">
           {!!listings.length && (
             <select aria-label="Filter responses by posting" value={selected} onChange={(event) => setPosting(event.target.value)}>
               <option value="">All postings</option>
               {listings.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
             </select>
           )}
+          <select aria-label="Filter responses by review status" value={reviewStatus} onChange={(event) => setReviewStatus(event.target.value)}>
+            <option value="">All statuses</option>
+            {statuses.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+          </div>
         </div>
         {responses.length ? (
           <ul className="organizer-list">
@@ -106,8 +113,12 @@ export default function Organizer({ data }) {
               </li>
             ))}
           </ul>
-        ) : <p>{selected ? "This posting has no responses yet." : "Applications and registrations will appear here."}</p>}
+        ) : <p>{reviewStatus ? "No responses with this status." : selected ? "This posting has no responses yet." : "Applications and registrations will appear here."}</p>}
       </section>
     </div>
   );
+}
+
+function statusGroup(item) {
+  return ["Applied", "Registered"].includes(item.status) ? "new" : item.status;
 }

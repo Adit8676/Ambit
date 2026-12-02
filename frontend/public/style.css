@@ -243,3 +243,16 @@ body:has(#publicnav:not([hidden])) .mast>#account{justify-self:end}
   .organizer-metrics div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .organizer-metrics dd { font-size: 1.4rem; }
 }
+
+.listing-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: #435d50; font-size: .85rem; }
+.listing-progress:not(:empty) { margin-top: 10px; }
+.listing-progress strong { padding: 2px 9px; border-radius: 12px; background: #dce7d8; color: #203d30; }
+.listing-fit { margin: 10px 0 0; color: #315743; font-size: .9rem; }
+.clear-filters, .organizer-statuses a { color: #274f3d; text-decoration: underline; text-underline-offset: 3px; }
+.clear-filters { margin-inline-start: 8px; }
+.organizer-section-head .organizer-row-actions { max-width: 100%; }
+@media (max-width: 650px) {
+  #board .tools { flex-wrap: wrap; }
+  #board .tools .search { flex-basis: 100%; }
+  #board .tools select { flex: 1; min-width: 0; max-width: 100%; }
+}

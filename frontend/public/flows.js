@@ -252,8 +252,12 @@
     },()=>dialog.close());
   }
   function review(a){
+    const choices=[...new Set([a.status,'Shortlisted','Accepted','Declined'])];
     show(a.name,()=>msg(a.email+' · '+a.title)+msg(a.note||'No message provided.')+msg('Current status: '+a.status)+
-      form(field('Update status','status',a.status,{choices:['Shortlisted','Accepted','Declined']}),'Save status',async d=>{await mutate('applications/'+a.id,d,'PATCH');dialog.close();}));
+      form(field('Update status','status',a.status,{choices}),'Save status',async d=>{
+        if(d.status!==a.status)await mutate('applications/'+a.id,d,'PATCH');
+        dialog.close();
+      }));
   }
   const actions={
     auth:()=>auth(),signup:()=>auth(true),'org-signup':()=>auth(true,undefined,'organization'),
