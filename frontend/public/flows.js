@@ -76,7 +76,7 @@
       if(data.role)data.role=data.role.toLowerCase();
       await mutate(reg?'signup':'login',data);
       authPage.hidden=true; document.body.classList.remove('auth-open');
-      if(['#signup','#login'].includes(location.hash))location.hash='#discover';
+      if(['#signup','#login'].includes(location.hash))location.hash=state().user?.role==='organization'?'#organizer-home':'#discover';
       authNext();
     };
     const benefits = isOrg ?
@@ -228,24 +228,40 @@
       field('Compensation or prize','compensation',l.compensation)+
       field('Application deadline','deadline',l.deadline,{type:'date'})+
       field('Start date','start_date',l.start_date,{type:'date'}),'Save listing',async d=>{
-        await mutate(l.id?'listings/'+l.id:'listings',{...d,kind:jobTypes.includes(d.category)?'job':'event',skills:d.skills||[]},l.id?'PATCH':'POST');studio();
+        await mutate(l.id?'listings/'+l.id:'listings',{...d,kind:jobTypes.includes(d.category)?'job':'event',skills:d.skills||[]},l.id?'PATCH':'POST');dialog.close();
       }));
   }
   function studio(){
     const u=state().user;if(!u)return auth(true,studio,'organization');
     if(u.role!=='organization')return show('Organizer studio',()=>msg('Sign in with an organization account to publish opportunities and review applicants.')+button('Switch account',async()=>{await mutate('logout');auth(false,studio,'organization');}));
-    const owned=(state().listings||[]).filter(l=>l.owned||same(l.org_id,u.org_id));
-    const inbox=state().inbox||[];
-    show('Organizer studio',()=>msg(owned.length+' listings · '+inbox.length+' submissions')+button('Publish opportunity',()=>editor(),'primary')+
-      '<h3>Your listings</h3>'+(owned.map(l=>row(l.title,inbox.filter(a=>same(a.listing_id,l.id)).length+' submissions',
-      button('Edit',()=>editor(l))+button('Delete',()=>confirmAction('Delete '+l.title+' and its submissions?',async()=>{await mutate('listings/'+l.id,{},'DELETE');studio();},studio),'text'))).join('')||msg('Publish a job or event to start receiving submissions.'))+
-      '<h3>Applicant inbox</h3>'+(inbox.map(a=>row(a.name,a.title+' · '+a.status,button('Review',()=>review(a)))).join('')||msg('Applications and registrations will appear here.')));
+    dialog.close();
+    location.hash='#organizer-home';
+    document.getElementById('organizer-home').scrollIntoView();
+  }
+  function ownedPosting(id){
+    const user=state().user;
+    const item=listing(id);
+    return user?.role==='organization' && item && same(item.org_id,user.id) ? item : null;
+  }
+  function deletePosting(id){
+    const item=ownedPosting(id);
+    if(!item)return;
+    confirmAction('Delete '+item.title+' and its submissions?',async()=>{
+      await mutate('listings/'+item.id,{},'DELETE');
+      dialog.close();
+    },()=>dialog.close());
   }
   function review(a){
     show(a.name,()=>msg(a.email+' · '+a.title)+msg(a.note||'No message provided.')+msg('Current status: '+a.status)+
-      form(field('Update status','status',a.status,{choices:['Shortlisted','Accepted','Declined']}),'Update application',async d=>{await mutate('applications/'+a.id,d,'PATCH');studio();}));
+      form(field('Update status','status',a.status,{choices:['Shortlisted','Accepted','Declined']}),'Save status',async d=>{await mutate('applications/'+a.id,d,'PATCH');dialog.close();}));
   }
-  const actions={auth:()=>auth(),signup:()=>auth(true),'org-signup':()=>auth(true,undefined,'organization'),profile,orgs,studio,detail,activity,save,logout};
+  const actions={
+    auth:()=>auth(),signup:()=>auth(true),'org-signup':()=>auth(true,undefined,'organization'),
+    profile,orgs,studio,detail,activity,save,logout,deletePosting,
+    publish:()=>{if(state().user?.role==='organization')editor();},
+    editPosting:id=>{const item=ownedPosting(id);if(item)editor(item);},
+    reviewResponse:id=>{const item=state().inbox.find(a=>same(a.id,id));if(item&&ownedPosting(item.listing_id))review(item);}
+  };
   window.flow=(action,id)=>run(()=>actions[action]?.(id));
 })();
 

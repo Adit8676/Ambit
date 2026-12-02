@@ -1,0 +1,113 @@
+import React, { useState } from "react";
+
+const statuses = [
+  ["new", "Awaiting review"],
+  ["Shortlisted", "Shortlisted"],
+  ["Accepted", "Accepted"],
+  ["Declined", "Declined"],
+];
+
+export default function Organizer({ data }) {
+  const [posting, setPosting] = useState("");
+  const listings = data.listings.filter((item) => item.org_id === data.user.id);
+  const submissionsByListing = new Map(listings.map(({ id }) => [id, []]));
+  const inbox = data.inbox.filter((item) => submissionsByListing.has(item.listing_id));
+  const counts = { new: 0, Shortlisted: 0, Accepted: 0, Declined: 0 };
+  for (const item of inbox) {
+    submissionsByListing.get(item.listing_id).push(item);
+    const status = ["Applied", "Registered"].includes(item.status) ? "new" : item.status;
+    if (Object.hasOwn(counts, status)) counts[status]++;
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const isOpen = (item) => !item.deadline || item.deadline >= today;
+  const selected = listings.some(({ id }) => String(id) === posting) ? posting : "";
+  const responses = (selected ? submissionsByListing.get(Number(selected)) : inbox)
+    .slice()
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  const jobResponses = listings
+    .filter((item) => item.kind === "job")
+    .reduce((total, item) => total + submissionsByListing.get(item.id).length, 0);
+
+  return (
+    <div className="organizer">
+      <section className="organizer-intro" aria-labelledby="organizer-title">
+        <div>
+          <h1 id="organizer-title">Organizer studio</h1>
+          <p>Manage postings and review responses for {data.user.name}.</p>
+        </div>
+        <button className="organizer-primary" onClick={() => window.flow("publish")}>
+          Publish opportunity
+        </button>
+      </section>
+
+      <section className="organizer-panel" aria-labelledby="organizer-performance">
+        <h2 id="organizer-performance">Posting performance</h2>
+        <dl className="organizer-metrics">
+          <div><dt>Open postings</dt><dd>{listings.filter(isOpen).length}</dd></div>
+          <div><dt>Job applications</dt><dd>{jobResponses}</dd></div>
+          <div><dt>Event registrations</dt><dd>{inbox.length - jobResponses}</dd></div>
+        </dl>
+        <h3>Response status</h3>
+        <dl className="organizer-statuses">
+          {statuses.map(([key, label]) => (
+            <div key={key}>
+              <dt>{label}</dt>
+              <dd>{counts[key]}</dd>
+              <meter min="0" max={inbox.length || 1} value={counts[key]} aria-label={label} />
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section id="organizer-postings" className="organizer-panel">
+        <h2>Your postings</h2>
+        {listings.length ? (
+          <ul className="organizer-list">
+            {listings.map((item) => (
+              <li key={item.id}>
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>{item.category} · {isOpen(item) ? "Open" : "Closed"}</p>
+                </div>
+                <div className="organizer-row-actions">
+                  <a href="#organizer-inbox" onClick={() => setPosting(String(item.id))}>
+                    {submissionsByListing.get(item.id).length}{" "}
+                    {item.kind === "job" ? "application" : "registration"}
+                    {submissionsByListing.get(item.id).length === 1 ? "" : "s"}
+                  </a>
+                  <button onClick={() => window.flow("editPosting", item.id)}>Edit</button>
+                  <button onClick={() => window.flow("deletePosting", item.id)}>Delete</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : <p>Publish your first job or event to start collecting responses.</p>}
+      </section>
+
+      <section id="organizer-inbox" className="organizer-panel">
+        <div className="organizer-section-head">
+          <h2>Responses</h2>
+          {!!listings.length && (
+            <select aria-label="Filter responses by posting" value={selected} onChange={(event) => setPosting(event.target.value)}>
+              <option value="">All postings</option>
+              {listings.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+            </select>
+          )}
+        </div>
+        {responses.length ? (
+          <ul className="organizer-list">
+            {responses.map((item) => (
+              <li key={item.id}>
+                <div>
+                  <h3>{item.name}</h3>
+                  <p>{listings.find(({ id }) => id === item.listing_id)?.title} · {item.status}</p>
+                </div>
+                <button onClick={() => window.flow("reviewResponse", item.id)}>Review</button>
+              </li>
+            ))}
+          </ul>
+        ) : <p>{selected ? "This posting has no responses yet." : "Applications and registrations will appear here."}</p>}
+      </section>
+    </div>
+  );
+}

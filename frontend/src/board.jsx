@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
+import { createPortal } from "react-dom";
+import Organizer from "./organizer.jsx";
 const empty = {
   listings: [],
   organizations: [],
@@ -89,7 +91,7 @@ function Board() {
       setQuery("");
       setMode("");
       if (
-        window.state.user &&
+        window.state.user?.role === "candidate" &&
         ["#jobs", "#events", "#discover", "#organizations"].includes(location.hash)
       )
         byId("board").scrollIntoView();
@@ -112,12 +114,16 @@ function Board() {
   useEffect(() => {
     const u = data.user,
       setup = window.needsPreferences(),
-      member = !!u && !setup;
+      member = u?.role === "candidate" && !setup,
+      organizer = u?.role === "organization";
     for (const [id, visible] of Object.entries({
       welcome: !u,
       setup,
       member,
       membernav: member,
+      "organizer-home": organizer,
+      "organizer-nav": organizer,
+      "organizer-footer": organizer,
       publicnav: !u,
       "member-footer": member,
       "public-footer": !u,
@@ -125,6 +131,7 @@ function Board() {
     })) {
       if (byId(id)) byId(id).hidden = !visible;
     }
+    byId("site-brand").hash = organizer ? "#organizer-home" : "#discover";
     byId("account").textContent = u ? u.name : "Sign in ↗";
     byId("account").dataset.flow = u ? "profile" : "auth";
     if (byId("matchcopy"))
@@ -137,6 +144,9 @@ function Board() {
         b.setAttribute("aria-current", String(b.dataset.page === page)),
       );
   }, [data, page]);
+  if (data.user?.role === "organization") {
+    return createPortal(<Organizer key={data.user.id} data={data} />, byId("organizer-home"));
+  }
   const base = data.listings.filter(
     (x) =>
       page === "discover" || x.kind === (page === "jobs" ? "job" : "event"),
