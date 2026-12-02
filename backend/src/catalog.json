@@ -286,5 +286,24 @@
     "compensation": "Free",
     "description": "Build a small tool that removes a recurring engineering chore. Submit a runnable prototype and a two-minute walkthrough for peer review.",
     "featured": false
+  },
+  {
+    "id": 17,
+    "title": "Founders & Innovators Meetup",
+    "org": "Ambit Community",
+    "kind": "event",
+    "category": "Networking",
+    "location": "Bengaluru",
+    "mode": "In person",
+    "level": "All levels",
+    "skills": [
+      "Entrepreneurship",
+      "Startups",
+      "Product",
+      "Networking"
+    ],
+    "compensation": "Free",
+    "description": "Meet early-stage founders and product builders through short talks and facilitated introductions. Bring a project idea or question to share.",
+    "featured": true
   }
 ]

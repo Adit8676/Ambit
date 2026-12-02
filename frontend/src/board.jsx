@@ -20,15 +20,20 @@ const pageName = () =>
     : "discover";
 function Opportunity({ item, saved }) {
   const x = item;
+  const meetup = x.kind === "event" && x.category === "Networking";
   return (
     <article className="card">
       <div className="cardtop">
-        <span className="monogram" style={{ "--t": "#d7e6d5" }}>
-          {x.org
-            .split(" ")
-            .slice(0, 2)
-            .map((w) => w[0])
-            .join("")}
+        <span className={"monogram" + (meetup ? " meetup-monogram" : "")} style={{ "--t": "#d7e6d5" }}>
+          {meetup ? (
+            <img src="/static/illustrations/innovators-meetup.svg" alt="" />
+          ) : (
+            x.org
+              .split(" ")
+              .slice(0, 2)
+              .map((w) => w[0])
+              .join("")
+          )}
         </span>
         <div>
           <div className="orgname">{x.org}</div>
