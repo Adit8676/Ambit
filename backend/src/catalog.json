@@ -73,7 +73,7 @@
   },
   {
     "id": 5,
-    "title": "Build for the City",
+    "title": "City Services Hackathon",
     "org": "Orbit Labs",
     "kind": "event",
     "category": "Hackathon",
@@ -86,7 +86,7 @@
       "UX"
     ],
     "compensation": "Free",
-    "description": "Prototype a tool that makes city services easier to access. Teams of two to four get an open-data starter kit, mentor hours and a public demo session.",
+    "description": "Pick one city service that is hard to navigate. In teams of two to four, use public data to prototype a simpler way to find a service, check eligibility or submit a request. Finish with a short walkthrough of the working prototype.",
     "featured": true
   },
   {
@@ -127,7 +127,7 @@
   },
   {
     "id": 8,
-    "title": "Engineering After Hours",
+    "title": "Engineering After Hours: Platform Engineering",
     "org": "Orbit Labs",
     "kind": "event",
     "category": "Networking",
@@ -140,7 +140,7 @@
       "Cloud"
     ],
     "compensation": "Free",
-    "description": "Meet platform engineers over short, facilitated tables about reliability, first jobs and developer tools. Bring one question and a project to share.",
+    "description": "Join small-group conversations on incident response, developer tooling and starting a platform career. Bring a question about a system you have built or maintained; each table works through one concrete engineering problem.",
     "featured": false
   },
   {
@@ -253,7 +253,7 @@
   },
   {
     "id": 15,
-    "title": "Data Stories Lab",
+    "title": "Data Storytelling with SQL",
     "org": "Prism Works",
     "kind": "event",
     "category": "Workshop",
@@ -266,7 +266,7 @@
       "Analytics"
     ],
     "compensation": "Free",
-    "description": "Turn a messy public dataset into a clear, accessible chart. Learn to choose a useful metric, validate assumptions and write a concise takeaway.",
+    "description": "Start with a public dataset and a question a product team could act on. Use SQL to check the denominator, build an accessible chart and write a short explanation of what the data supports.",
     "featured": false
   },
   {
