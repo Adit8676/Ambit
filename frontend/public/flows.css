@@ -33,8 +33,6 @@
 .auth-form input,.auth-form select{box-sizing:border-box;width:100%;min-width:0;height:50px;padding:0 14px;border:1px solid #b8c8b8;border-radius:10px;background:#fffefa;color:#203d30;font:inherit;font-size:15px;transition:border-color .18s,box-shadow .18s}
 .auth-form input:focus,.auth-form select:focus{border-color:#315f4b;outline:0;box-shadow:0 0 0 3px #aec4b066}
 .auth-form input::placeholder{color:#758478}
-.auth-forgot{justify-self:end;margin-top:-8px;color:#285343;font-size:13px;font-weight:650;text-underline-offset:3px}
-.auth-notice{margin:0 0 22px;padding:13px 15px;border:1px solid #aec4b0;border-radius:10px;background:#e2ebe1;color:#29483b;font-size:14px;line-height:1.55}
 .auth-route-label{color:#697a6d;font-size:13px}
 .auth-submit{display:flex;align-items:center;justify-content:center;gap:12px;min-height:52px;margin-top:2px;border:0;border-radius:10px;background:#285343;color:#fffdf6;font:inherit;font-size:15px;font-weight:700;cursor:pointer;transition:background .18s,transform .18s}
 .auth-submit:hover{background:#203d30;transform:translateY(-1px)}
