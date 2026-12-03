@@ -1,3 +1,4 @@
+import { verification } from "./verification.js";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import session from "cookie-session";
@@ -19,6 +20,7 @@ if (!MONGODB_URI || !SECRET_KEY)
 const client = new MongoClient(MONGODB_URI);
 await client.connect();
 const db = client.db(process.env.MONGODB_DB || "ambit");
+const otp = await verification(db, SECRET_KEY);
 const users = db.collection("users"),
   listings = db.collection("listings"),
   applications = db.collection("applications");
@@ -66,9 +68,10 @@ app.post("/api/login", authLimit(
   15 * 60_000, 10, "Too many sign-in attempts. Try again in 15 minutes.", true,
 ));
 app.post("/api/signup", authLimit(
-  60 * 60_000, 5, "Too many signup attempts. Try again in an hour.",
+  15 * 60_000, 15, "Too many signup attempts. Try again in a few minutes.",
 ));
-app.post(["/api/signup", "/api/profile"], express.json({ limit: "3mb" }));
+app.use("/api/recovery", authLimit(15 * 60_000, 15, "Too many attempts. Try again later."));
+app.post("/api/profile", express.json({ limit: "3mb" }));
 app.use(express.json({ limit: "64kb" }));
 app.use(
   session({
@@ -121,14 +124,14 @@ app.use("/api", async (req, res, next) => {
     fail(403, "Open Ambit to continue.");
   req.user = req.session?.uid
     ? await users.findOne(
-        { _id: req.session.uid },
+        { _id: req.session.uid, sessionVersion:req.session.version ?? null },
         { projection: { password: 0, resume: 0 } },
       )
     : null;
   if (
     !req.user &&
     ![
-      "/signup",
+      "/signup", "/signup/verify", "/recovery/start", "/recovery/verify", "/recovery/password",
       "/login",
       "/logout",
       "/state",
@@ -181,7 +184,7 @@ app.post("/api/signup", async (req, res) => {
     email,
     name,
     role: b.role,
-    ...(b.role === "candidate" && b.resume ? resumeFields(b.resume) : {}),
+
     password: salt + ":" + hash,
     skills: [],
     interests: [],
@@ -192,8 +195,38 @@ app.post("/api/signup", async (req, res) => {
     saved: [],
     following: [],
   };
+  if(await users.findOne({email},{projection:{_id:1}})) fail(409,"Email already registered.");
+  res.json({challenge:await otp.issue(email,"signup",user)});
+});
+app.post("/api/signup/verify", async(req,res)=>{
+  const user=await otp.consume(req.body.challenge,req.body.code,"signup");
+  if(!user) fail(400,"Invalid or expired code. Request a new code.");
+  const id=user._id;
   await users.insertOne(user);
   req.session = { uid: id };
+  ok(res);
+});
+app.post("/api/recovery/start",async(req,res)=>{
+  const email=str(req.body.email,254).toLowerCase();
+  const user=await users.findOne({email},{projection:{_id:1,password:1}});
+  res.json({challenge:await otp.issue(email,"reset",user)});
+});
+app.post("/api/recovery/verify",async(req,res)=>{
+  const user=await otp.consume(req.body.challenge,req.body.code,"reset");
+  if(!user) fail(400,"Invalid or expired code. Request a new code.");
+  const token=randomBytes(32).toString("hex");
+  await db.collection("email_challenges").insertOne({_id:token,purpose:"password",payload:user,expires:new Date(Date.now()+600000)});
+  res.json({token});
+});
+app.post("/api/recovery/password",async(req,res)=>{
+  const {password,token}=req.body;
+  if(typeof password!=="string" || password.length<8 || password.length>256) fail(400,"Use 8-256 characters.");
+  const grant=typeof token==="string" && await db.collection("email_challenges").findOneAndDelete({_id:token,purpose:"password",expires:{$gt:new Date()}});
+  if(!grant) fail(400,"Request a new reset code.");
+  const salt=randomBytes(16).toString("hex");
+  const hash=(await derive(password,salt,64)).toString("hex");
+  const result=await users.updateOne(grant.payload,{$set:{password:salt+":"+hash,sessionVersion:randomBytes(16).toString("hex")}});
+  if(!result.modifiedCount) fail(409,"Request a new reset code.");
   ok(res);
 });
 app.post("/api/login", async (req, res) => {
@@ -211,7 +244,7 @@ app.post("/api/login", async (req, res) => {
     )
   )
     fail(401, "Check your email and password.");
-  req.session = { uid: user._id };
+  req.session = { uid: user._id, version:user.sessionVersion };
   ok(res);
 });
 app.post("/api/logout", (req, res) => {

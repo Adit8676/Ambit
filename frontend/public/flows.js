@@ -77,6 +77,37 @@
   let authReturnHash = '#top';
   let authNext = ()=>window.needsPreferences() ? profile() : dialog.close();
   let authRole = 'candidate';
+  async function authRequest(path,data){
+    const response=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const body=await response.json();
+    if(!response.ok)throw Error(response.status===503?'Email delivery is unavailable. Please try again later.':body.error||'Please try again.');
+    return body;
+  }
+  function authStep(title,description,fields,label,handler){
+    authPage.querySelector('#auth-title').textContent=title;
+    authPage.querySelector('.auth-subtitle').textContent=description;
+    const form=authPage.querySelector('.auth-form');
+    form.innerHTML=fields+'<p class="auth-error" role="alert"></p><button class="auth-submit" type="submit">'+label+'</button>';
+    formHandler=handler;
+    authPage.querySelector('[data-forgot]')?.remove();
+    form.querySelector('input')?.focus();
+  }
+  function codeStep(purpose,challenge,email){
+    const signup=purpose==='signup';
+    authStep('Check your email', (signup?'Enter the code sent to ':'If an account exists, a code has been sent to ')+email+'. It expires in 10 minutes.',
+      '<label>Verification code<input name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>',
+      'Verify code',async ({code})=>{
+        const result=await authRequest(signup?'signup/verify':'recovery/verify',{challenge,code});
+        if(signup){
+          await window.refresh();authPage.hidden=true;document.body.classList.remove('auth-open');
+          location.hash=state().user?.role==='organization'?'#organizer-home':'#discover';authNext();return;
+        }
+        authStep('Choose a new password','Use at least eight characters.',field('New password','password','',{type:'password',min:8,required:true,complete:'new-password',reveal:true}),'Save password',async ({password})=>{
+          await authRequest('recovery/password',{token:result.token,password});
+          renderAuth(false);authPage.querySelector('.auth-subtitle').textContent='Password updated. Sign in with your new password.';
+        });
+      });
+  }
   function renderAuth(reg){
     const isOrg = authRole === 'organization';
     const title = reg?(isOrg?'Create your organization account':'Create your account'):'Welcome back.';
@@ -86,11 +117,15 @@
       field(isOrg?'Your name or organization':'Your name','name','',{required:true,complete:'name'}) : '')+
       field('Email address','email','',{type:'email',required:true,complete:'email'})+
       field('Password','password','',{type:'password',min:reg?8:0,required:true,complete:reg?'new-password':'current-password',reveal:true});
-    if(reg)fields+=resumeInput;
+
     formHandler = async data=>{
       if(data.role)data.role=data.role.toLowerCase();
-      await prepareResume(data);
-      await mutate(reg?'signup':'login',data);
+      if(reg){
+        const {challenge}=await authRequest('signup',data);
+        codeStep('signup',challenge,data.email);
+        return;
+      }
+      await mutate('login',data);
       authPage.hidden=true; document.body.classList.remove('auth-open');
       if(['#signup','#login'].includes(location.hash))location.hash=state().user?.role==='organization'?'#organizer-home':'#discover';
       authNext();
@@ -117,13 +152,8 @@
       '<main class="auth-panel"><div class="auth-panel-top"><a class="auth-back" href="#top" data-auth-close>← <span>Back to Ambit</span></a><a class="brand auth-mobile-brand" href="#top" data-auth-close aria-label="Ambit home"><img src="/static/ambit.svg" alt="" width="36" height="36"><span class="brand-lockup"><strong class="brand-name">ambit<span>.</span></strong><small class="brand-tagline">Where ambition meets opportunity.</small></span></a>'+(topLabel?'<span class="auth-route-label">'+topLabel+'</span>':'')+'</div>'+
       '<div class="auth-form-wrap"><h2 id="auth-title">'+escape(title)+'</h2><p class="auth-subtitle">'+escape(subtitle)+'</p>'+
       '<form class="auth-form">'+fields+'<p class="auth-error" role="alert" aria-live="polite"></p><button class="auth-submit" type="submit">'+(reg?'Create account':'Sign in')+' <span aria-hidden="true">↗</span></button></form>'+
-      switchLink+'<p class="auth-terms">'+(isOrg?'Manage your organization and listings from the organizer studio.':'Your profile and preferences can be updated any time.')+'</p></div></main></div>';
+      (reg?'':'<button type="button" class="rf-btn text" data-forgot>Forgot password?</button>')+switchLink+'<p class="auth-terms">'+(isOrg?'Manage your organization and listings from the organizer studio.':'Your profile and preferences can be updated any time.')+'</p></div></main></div>';
     const roleSelect=authPage.querySelector('[name="role"]'); if(roleSelect)roleSelect.value=isOrg?'Organization':'Candidate';
-    if(roleSelect){
-      const upload=authPage.querySelector('[data-resume-field]');
-      const toggle=()=>{upload.hidden=roleSelect.value!=='Candidate';upload.style.display=upload.hidden?'none':'';upload.querySelector('input').disabled=upload.hidden;};
-      roleSelect.addEventListener('change',toggle);toggle();
-    }
     authPage.hidden=false; document.body.classList.add('auth-open');
     const firstField=authPage.querySelector('input,select'); if(firstField)firstField.focus({preventScroll:true});
   }
@@ -139,6 +169,12 @@
     if(['#signup','#login'].includes(location.hash))location.hash=authReturnHash||'#top';
   }
   authPage.addEventListener('click',e=>{
+    if(e.target.closest('[data-forgot]')){
+      authStep('Reset your password','Enter the email you use for Ambit.',field('Email address','email','',{type:'email',required:true,complete:'email'}),'Send verification code',async ({email})=>{
+        const {challenge}=await authRequest('recovery/start',{email});
+        codeStep('reset',challenge,email);
+      });return;
+    }
     const passwordToggle=e.target.closest('[data-password-toggle]');
     if(passwordToggle){
       const input=passwordToggle.parentElement.querySelector('input');
