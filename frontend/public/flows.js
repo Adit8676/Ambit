@@ -30,7 +30,8 @@
     const control = opts.reveal ? '<span class="auth-password-control">'+input+'<button class="auth-password-toggle" type="button" aria-label="Show password" aria-pressed="false" data-password-toggle>'+eyeOffIcon+'</button></span>' : input;
     return '<label>'+escape(label)+control+'</label>';
   }
-  function show(title,content){
+  function show(title,content,fullProfile=false){
+    dialog.classList.toggle("candidate-profile",fullProfile);
     handlers=[]; formHandler=null;
     const html = content();
     dialog.innerHTML='<header class="rf-head"><h2 id="relay-sheet-title">'+escape(title)+'</h2>'+button('Close',()=>dialog.close(),'close')+'</header><div class="rf-body">'+html+'<p class="rf-error" role="alert"></p></div>';
@@ -60,6 +61,19 @@
     if(!response.ok){const body=await response.json().catch(()=>({}));throw Error(body.error || 'Could not save. Please try again.');}
     await window.refresh();
   }
+  const resumeInput = '<label data-resume-field>Resume (PDF, up to 2 MB)<input type="file" name="resume" accept=".pdf,application/pdf"></label>';
+  async function prepareResume(data){
+    const file=data.resume;
+    delete data.resume;
+    if(!file?.size)return;
+    if(file.size>2097152)throw Error('Choose a PDF up to 2 MB.');
+    data.resume=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(reader.result.split(',')[1]);
+      reader.onerror=()=>reject(Error('Could not read the file. Please choose it again.'));
+      reader.readAsDataURL(file);
+    });
+  }
   let authReturnHash = '#top';
   let authNext = ()=>window.needsPreferences() ? profile() : dialog.close();
   let authRole = 'candidate';
@@ -72,8 +86,10 @@
       field(isOrg?'Your name or organization':'Your name','name','',{required:true,complete:'name'}) : '')+
       field('Email address','email','',{type:'email',required:true,complete:'email'})+
       field('Password','password','',{type:'password',min:reg?8:0,required:true,complete:reg?'new-password':'current-password',reveal:true});
+    if(reg)fields+=resumeInput;
     formHandler = async data=>{
       if(data.role)data.role=data.role.toLowerCase();
+      await prepareResume(data);
       await mutate(reg?'signup':'login',data);
       authPage.hidden=true; document.body.classList.remove('auth-open');
       if(['#signup','#login'].includes(location.hash))location.hash=state().user?.role==='organization'?'#organizer-home':'#discover';
@@ -103,6 +119,11 @@
       '<form class="auth-form">'+fields+'<p class="auth-error" role="alert" aria-live="polite"></p><button class="auth-submit" type="submit">'+(reg?'Create account':'Sign in')+' <span aria-hidden="true">↗</span></button></form>'+
       switchLink+'<p class="auth-terms">'+(isOrg?'Manage your organization and listings from the organizer studio.':'Your profile and preferences can be updated any time.')+'</p></div></main></div>';
     const roleSelect=authPage.querySelector('[name="role"]'); if(roleSelect)roleSelect.value=isOrg?'Organization':'Candidate';
+    if(roleSelect){
+      const upload=authPage.querySelector('[data-resume-field]');
+      const toggle=()=>{upload.hidden=roleSelect.value!=='Candidate';upload.style.display=upload.hidden?'none':'';upload.querySelector('input').disabled=upload.hidden;};
+      roleSelect.addEventListener('change',toggle);toggle();
+    }
     authPage.hidden=false; document.body.classList.add('auth-open');
     const firstField=authPage.querySelector('input,select'); if(firstField)firstField.focus({preventScroll:true});
   }
@@ -149,6 +170,7 @@
   });
   if(['#signup','#login'].includes(location.hash))setTimeout(()=>auth(location.hash==='#signup',undefined),0);
   const skillPool=['JavaScript','TypeScript','React','Node.js','Python','SQL','PostgreSQL','Git','APIs','AWS','Docker','Terraform','DevOps','Cloud','Backend','Frontend','Machine Learning','PyTorch','Statistics','Data Visualization','Analytics','Figma','Product Design','UX','User Research','Accessibility','Design Systems','Illustration','Typography','Marketing','Copywriting','SEO'];
+  window.ambitSkills=Object.freeze(skillPool);
   const interestPool=['Web Development','Backend','Cloud','DevOps','Machine Learning','AI','Data Science','Analytics','Product Design','UX','Accessibility','Marketing','Hackathon','Workshop','Networking','Seminar','Conference'];
   function picker(label,name,options,selected=[]){
     return '<fieldset class="ambit-pool"><legend>'+label+'</legend>'+[...new Set([...options,...selected])].map(value=>'<label><input type="checkbox" name="'+name+'" value="'+escape(value)+'"'+(selected.includes(value)?' checked':'')+'><span>'+escape(value)+'</span></label>').join('')+'</fieldset>';
@@ -157,14 +179,15 @@
     const u=state().user;if(!u)return auth();
     show(window.needsPreferences()?'Personalize your feed':u.name,()=>'<div class="rf-account">'+(window.needsPreferences()?'Choose your skills and interests to unlock job and event matches.':escape(u.email)+' · '+escape(u.role))+'</div>'+
       (u.role==='candidate'?form(field('Career goal','goal',u.goal,{hint:'e.g. Product designer'})+
+      (u.hasResume?msg('Resume attached. Choose a new PDF below to replace it.'):'')+resumeInput+
       picker('Your skills','skills',skillPool,u.skills)+
       picker('Your interests','interests',interestPool,u.interests)+
       field('Preferred location','location',u.location)+field('Work arrangement','mode',u.mode,{choices:['','Remote','Hybrid','In person']})+
       field('Experience level','level',u.level,{choices:['','Entry level','Mid level','Senior']}),'Save preferences',async d=>{
         if(window.needsPreferences()&&(!d.skills.length||!d.interests.length)) throw Error('Choose at least one skill and one interest.');
-        await mutate('profile',d);dialog.close();
+        await prepareResume(d);await mutate('profile',d);dialog.close();
       }):button('Open organizer studio',studio,'primary'))+
-      '<div class="rf-foot">'+button('Sign out',logout,'text')+'</div>');
+      '<div class="rf-foot">'+button('Sign out',logout,'text')+'</div>',u.role==='candidate');
   }
   async function logout(){await mutate('logout');dialog.close();}
   function orgs(id){
@@ -201,7 +224,8 @@
   function apply(l){
     if(!state().user)return auth(false,()=>detail(l.id));
     show(l.kind==='job'?'Apply for '+l.title:'Register for '+l.title,()=>msg('Submitting as '+state().user.name+' · '+state().user.email)+
-      form(field('Message to the organizer (optional)','note','',{area:true}),l.kind==='job'?'Submit application':'Confirm registration',async d=>{
+      (l.kind==='job'?msg(state().user.hasResume?'Your profile resume will be available to the hiring team.':'Add a PDF resume in your profile to share it with the hiring team.'):'')+
+      form(field(l.kind==='job'?'Note to the hiring team (optional)':'Message to the organizer (optional)','note','',{area:true}),l.kind==='job'?'Submit application':'Confirm registration',async d=>{
       await mutate('apply',{listing_id:l.id,note:d.note});activity();
     }));
   }
@@ -215,21 +239,6 @@
       '<h3>Following</h3>'+((state().organizations||[]).filter(o=>includes(state().following,o.id)).map(o=>row(o.name,'Organization',button('View',()=>orgs(o.id)))).join('')||msg('Follow an organization to keep its opportunities close.')));
   }
   function confirmAction(title,fn,back){show(title,()=>'<div class="rf-actions">'+button('Confirm',fn,'primary')+button('Cancel',back)+'</div>');}
-  const jobTypes=['Full-time','Internship'];const eventTypes=['Hackathon','Workshop','Seminar','Networking','Conference'];
-  function editor(l={}){
-    show(l.id?'Edit listing':'Publish a listing',()=>form(
-      field('Opportunity type','category',l.category,{choices:[...jobTypes,...eventTypes]})+
-      field('Title','title',l.title,{required:true})+field('Description','description',l.description,{area:true,required:true})+
-      picker('Skills','skills',skillPool,l.skills||[])+
-      field('Location','location',l.location)+
-      field('Arrangement','mode',l.mode,{choices:['Remote','Hybrid','In person']})+
-      field('Experience level','level',l.level,{choices:['Entry level','Mid level','Senior','All levels']})+
-      field('Compensation or prize','compensation',l.compensation)+
-      field('Application deadline','deadline',l.deadline,{type:'date'})+
-      field('Start date','start_date',l.start_date,{type:'date'}),'Save listing',async d=>{
-        await mutate(l.id?'listings/'+l.id:'listings',{...d,kind:jobTypes.includes(d.category)?'job':'event',skills:d.skills||[]},l.id?'PATCH':'POST');dialog.close();
-      }));
-  }
   function studio(){
     const u=state().user;if(!u)return auth(true,studio,'organization');
     if(u.role!=='organization')return show('Organizer studio',()=>msg('Sign in with an organization account to publish opportunities and review applicants.')+button('Switch account',async()=>{await mutate('logout');auth(false,studio,'organization');}));
@@ -252,7 +261,10 @@
   }
   function review(a){
     const choices=[...new Set([a.status,'Shortlisted','Accepted','Declined'])];
-    show(a.name,()=>msg(a.email+' · '+a.title)+msg(a.note||'No message provided.')+msg('Current status: '+a.status)+
+    const job=listing(a.listing_id)?.kind==='job';
+    const note=(a.note||'').trim();
+    show(a.name,()=>msg(a.email+' · '+a.title)+(job?'<h3>Candidate resume</h3>'+(a.hasResume?'<a class="rf-btn secondary" download href="/api/applications/'+Number(a.id)+'/resume">Download resume (PDF)</a>':msg('No resume attached.')):'')+
+      (note&&!/^i am interested[.!]?$/i.test(note)?'<h3>Candidate note</h3>'+msg(note):'')+msg('Current status: '+a.status)+
       form(field('Update status','status',a.status,{choices}),'Save status',async d=>{
         if(d.status!==a.status)await mutate('applications/'+a.id,d,'PATCH');
         dialog.close();
@@ -261,8 +273,6 @@
   const actions={
     auth:()=>auth(),signup:()=>auth(true),'org-signup':()=>auth(true,undefined,'organization'),
     profile,orgs,studio,detail,activity,save,logout,deletePosting,
-    publish:()=>{if(state().user?.role==='organization')editor();},
-    editPosting:id=>{const item=ownedPosting(id);if(item)editor(item);},
     reviewResponse:id=>{const item=state().inbox.find(a=>same(a.id,id));if(item&&ownedPosting(item.listing_id))review(item);}
   };
   window.flow=(action,id)=>run(()=>actions[action]?.(id));

@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import PostingEditor from "./posting-editor.jsx";
 
 const statuses = [
   ["new", "Awaiting review"],
@@ -8,9 +9,21 @@ const statuses = [
 ];
 
 export default function Organizer({ data }) {
+  const [route, setRoute] = useState(() => location.hash);
   const [posting, setPosting] = useState("");
   const [reviewStatus, setReviewStatus] = useState("");
   const listings = data.listings.filter((item) => item.org_id === data.user.id);
+  useEffect(() => {
+    const navigate = () => setRoute(location.hash);
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  }, []);
+  const editId = /^#edit-posting-(\d+)$/.exec(route)?.[1];
+  const listing = editId && listings.find((item) => String(item.id) === editId);
+  if (route === "#publish-job" || route === "#publish-event" || listing) {
+    const kind = listing ? listing.kind : route === "#publish-event" ? "event" : "job";
+    return <PostingEditor key={route} kind={kind} listing={listing} />;
+  }
   const submissionsByListing = new Map(listings.map(({ id }) => [id, []]));
   const inbox = data.inbox.filter((item) => submissionsByListing.has(item.listing_id));
   const counts = { new: 0, Shortlisted: 0, Accepted: 0, Declined: 0 };
@@ -36,9 +49,10 @@ export default function Organizer({ data }) {
           <h1 id="organizer-title">Organizer studio</h1>
           <p>Manage postings and review responses for {data.user.name}.</p>
         </div>
-        <button className="organizer-primary" onClick={() => window.flow("publish")}>
-          Publish opportunity
-        </button>
+        <div className="organizer-publish-actions">
+          <a className="organizer-primary" href="#publish-job">Post a job or internship</a>
+          <a className="organizer-secondary" href="#publish-event">Create an event</a>
+        </div>
       </section>
 
       <section className="organizer-panel" aria-labelledby="organizer-performance">
@@ -76,7 +90,7 @@ export default function Organizer({ data }) {
                     {item.kind === "job" ? "application" : "registration"}
                     {submissionsByListing.get(item.id).length === 1 ? "" : "s"}
                   </a>
-                  <button onClick={() => window.flow("editPosting", item.id)}>Edit</button>
+                  <a href={`#edit-posting-${item.id}`}>Edit</a>
                   <button onClick={() => window.flow("deletePosting", item.id)}>Delete</button>
                 </div>
               </li>

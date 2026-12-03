@@ -58,3 +58,38 @@ body.auth-open{overflow:hidden}
 .auth-password-toggle:hover{background:#e3ebdf;color:#203d30}
 .auth-password-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .auth-password-toggle:focus-visible{outline:3px solid #d79b4c;outline-offset:1px}
+
+.relay-sheet.candidate-profile {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: #eff3eb;
+  overscroll-behavior: contain;
+}
+.candidate-profile .rf-head,
+.candidate-profile .rf-body {
+  padding-inline: max(clamp(18px, 4vw, 48px), calc((100% - 940px) / 2));
+}
+.candidate-profile .rf-head { background: #dae5d7; align-items: center; }
+.candidate-profile .rf-head h2 { overflow-wrap: anywhere; }
+.candidate-profile .rf-account { margin: 0 0 20px; }
+.candidate-profile .rf-form {
+  padding: clamp(16px, 3vw, 32px);
+  background: #fffef9;
+  border: 1px solid #ccd9ca;
+  border-radius: 16px;
+  gap: 20px;
+}
+.candidate-profile .ambit-pool { max-height: none; overflow: visible; min-width: 0; }
+.candidate-profile .rf-muted { margin: 0; }
+@media (min-width: 760px) {
+  .candidate-profile .rf-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .candidate-profile .rf-form > * { grid-column: 1 / -1; }
+  .candidate-profile .rf-form > label:has([name="location"]),
+  .candidate-profile .rf-form > label:has([name="mode"]) { grid-column: auto; }
+  .candidate-profile .rf-form > button { justify-self: start; padding-inline: 26px; }
+}

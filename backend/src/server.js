@@ -68,6 +68,7 @@ app.post("/api/login", authLimit(
 app.post("/api/signup", authLimit(
   60 * 60_000, 5, "Too many signup attempts. Try again in an hour.",
 ));
+app.post(["/api/signup", "/api/profile"], express.json({ limit: "3mb" }));
 app.use(express.json({ limit: "64kb" }));
 app.use(
   session({
@@ -121,7 +122,7 @@ app.use("/api", async (req, res, next) => {
   req.user = req.session?.uid
     ? await users.findOne(
         { _id: req.session.uid },
-        { projection: { password: 0 } },
+        { projection: { password: 0, resume: 0 } },
       )
     : null;
   if (
@@ -135,6 +136,26 @@ app.use("/api", async (req, res, next) => {
   )
     fail(401, "Sign in to continue.");
   next();
+});
+function resumeFields(encoded) {
+  if (typeof encoded !== "string" || encoded.length > 2796204)
+    fail(400, "Choose a PDF up to 2 MB.");
+  const pdf = Buffer.from(encoded, "base64");
+  if (pdf.length > 2097152 || pdf.toString("base64") !== encoded ||
+      pdf.toString("ascii", 0, 5) !== "%PDF-" || !pdf.subarray(-1024).includes("%%EOF"))
+    fail(400, "Choose a valid PDF up to 2 MB.");
+  return { resume: pdf, hasResume: true };
+}
+app.get("/api/applications/:id/resume", async (req, res) => {
+  if (req.user.role !== "organization") fail(403, "Organization access required.");
+  const submission = await applications.findOne({ _id: Number(req.params.id), org_id: req.user._id });
+  if (!submission || !await listings.findOne({ _id: submission.listing_id, org_id: req.user._id, kind: "job" }))
+    fail(404, "Application unavailable.");
+  const candidate = await users.findOne({ _id: submission.user_id, role: "candidate" }, { projection: { resume: 1 } });
+  if (!candidate?.resume) fail(404, "No resume attached.");
+  res.set({ "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" })
+    .attachment(submission.name.replace(/[^a-z0-9 -]/gi, "").slice(0, 80) + "-Resume.pdf")
+    .send(Buffer.from(candidate.resume.buffer));
 });
 app.post("/api/signup", async (req, res) => {
   const b = req.body,
@@ -160,6 +181,7 @@ app.post("/api/signup", async (req, res) => {
     email,
     name,
     role: b.role,
+    ...(b.role === "candidate" && b.resume ? resumeFields(b.resume) : {}),
     password: salt + ":" + hash,
     skills: [],
     interests: [],
@@ -197,7 +219,7 @@ app.post("/api/logout", (req, res) => {
   ok(res);
 });
 app.post("/api/profile", async (req, res) => {
-  const edit = {};
+  const edit = req.user.role === "candidate" && req.body.resume ? resumeFields(req.body.resume) : {};
   for (const k of ["skills", "interests", "goal", "mode", "location", "level"])
     if (k in req.body)
       edit[k] = ["skills", "interests"].includes(k)
@@ -225,6 +247,7 @@ app.get("/api/state", async (req, res) => {
     applications.find({ user_id: id }).toArray(),
     applications.find({ org_id: id }).toArray(),
   ]);
+  const resumeOwners = new Set(await users.distinct("_id", { _id: { $in: inbox.map(a => a.user_id) }, hasResume: true }));
   const organizations = [
     ...names.map((name, i) => ({ id: i + 1, name })),
     ...orgs.map(expose),
@@ -243,7 +266,7 @@ app.get("/api/state", async (req, res) => {
     organizations,
     listings: rank(rows.map(expose), profile),
     applications: mine.map(expose),
-    inbox: inbox.map(expose),
+    inbox: inbox.map(a => ({ ...expose(a), hasResume: resumeOwners.has(a.user_id) })),
   });
 });
 for (const [route, key, field] of [

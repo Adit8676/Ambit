@@ -255,3 +255,47 @@ body:has(#publicnav:not([hidden])) .mast>#account{justify-self:end}
   #board .tools .search { flex-basis: 100%; }
   #board .tools select { flex: 1; min-width: 0; max-width: 100%; }
 }
+
+.organizer-publish-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.organizer-publish-actions a { text-decoration: none; }
+.organizer-secondary { padding: 11px 17px; border: 1px solid #aec4b0; border-radius: 24px; color: #fffaf0; font-weight: 700; }
+.organizer-intro .organizer-primary:hover { background-color: #f1c17c; text-decoration: none; }
+.organizer-intro .organizer-secondary:hover { background-color: #142e24; text-decoration: none; }
+.posting-editor { max-width: 920px; margin-inline: auto; }
+.posting-back { color: #274f3d; font-weight: 650; text-underline-offset: 4px; justify-self: start; }
+.posting-form { display: grid; gap: 24px; }
+.posting-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+.posting-fields label { display: grid; min-width: 0; gap: 6px; color: #203d30; font-weight: 650; }
+.posting-fields :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid #9eb6a5;
+  border-radius: 8px;
+  background: #fffefb;
+  color: #203d30;
+  font-weight: 400;
+}
+.posting-fields textarea { resize: vertical; }
+.posting-wide { grid-column: 1 / -1; }
+.posting-form .posting-skills { max-height: none; overflow: visible; }
+.posting-skills input { accent-color: #203d30; }
+.posting-form .posting-error { color: #9b2920; }
+.posting-form button:disabled { opacity: .65; cursor: wait; }
+@media (max-width: 620px) {
+  .posting-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+#how-ambit-works {
+  padding: clamp(22px, 5vw, 62px);
+  border: 1px solid #c5d3c4;
+  border-radius: 19px;
+  background: #f6f8f1;
+}
+#how-ambit-works .ambit-paths {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+@media (max-width: 800px) {
+  #how-ambit-works .ambit-paths { grid-template-columns: 1fr; gap: 0; }
+}
